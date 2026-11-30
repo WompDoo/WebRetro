@@ -95,7 +95,12 @@ Done (4.2 s) · 182 KB · Server ▮▮▮▮▮▮▯▯ 74%
     mostly the 1997 leftovers: the MIDI player, the guestbook, the under-construction sign.
   - **Refactor** (from 2011) costs developer time: three of the feature's next level, doubling with each refactor.
     Every level stays and weighs half, but a rewrite ships bugs, and 20% of the feature's users hit one and leave for
-    good.
+    good. **Three at most per feature** (levels end at an eighth of their weight): without a cap, a 1997 feature in
+    2024 refactored for pocket money, again and again, and the count on its card ("Refactored 9×") came from nowhere.
+    The card now says "Refactored 1 of 3", and the i says how many are left and that each costs twice the last.
+  - **Once you've refactored or sunset a feature, both stay on its card**, slow or not, until it has fewer than 5
+    levels: a refactor that made it light used to take the Sunset button away with the red line. The card keeps a
+    record ("Refactored 2 of 3 · 3 levels sunset"), and its i moves there once the red line is gone.
   - **QA** in the Ops tab cuts the churn: unit tests and code review (2011), end-to-end tests (2018) and AI-written
     tests (2024, which help less). They count for refactors already done, and unlike other Ops multipliers they keep
     working in later eras: a test suite is resilience, not an edge that becomes the baseline.

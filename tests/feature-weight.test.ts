@@ -16,6 +16,7 @@ import {
   isFeatureTooHeavy,
   isRefactorOffered,
   isSunsetOffered,
+  MAX_REFACTORS,
   SUNSET_SKILL,
   REFACTOR_CHURN_SHARE,
   REFACTOR_WEIGHT_FACTOR,
@@ -26,6 +27,7 @@ import {
 } from '../src/engine';
 import type { EraId, FeatureId, GameState } from '../src/engine';
 import { renderTip } from '../src/ui/render-goal';
+import { renderShopBody } from '../src/ui/render-shop';
 import { QUIET_HAZARDS } from './quiet-hazards';
 
 /**
@@ -75,6 +77,70 @@ describe('refactoring a heavy feature', () => {
   it('waits until you can pay for it', () => {
     const poor = withGallery('social-2011', HUGE_GALLERY, 0);
     assert.equal(refactorFeature(poor, GALLERY), poor);
+  });
+
+  it('takes three refactors at most: the card counts them and says when there are none left', () => {
+    const thrice = Array.from({ length: MAX_REFACTORS + 1 }).reduce<GameState>((state) => refactorFeature(state, GALLERY), heavy());
+    assert.equal(thrice.refactorCounts[GALLERY], MAX_REFACTORS);
+    assert.equal(isRefactorOffered(thrice, GALLERY), false);
+    const card = cardOf(thrice, GALLERY);
+    assert.match(card, new RegExp(`Refactored ${MAX_REFACTORS} of ${MAX_REFACTORS}`));
+    assert.match(card, /no rewrite makes it any lighter/);
+    assert.doesNotMatch(card, /data-action="refactor-feature"/);
+  });
+
+  it('says on its i how many are left and where the price comes from', () => {
+    const once = refactorFeature(heavy(), GALLERY);
+    assert.match(cardOf(heavy(), GALLERY), new RegExp(`Refactor it \\(${MAX_REFACTORS} of ${MAX_REFACTORS} left\\)[^"]*Each refactor costs twice the last`));
+    assert.match(cardOf(once, GALLERY), /Refactored 1 of 3/);
+  });
+});
+
+/** One feature's card on the Build tab. */
+function cardOf(state: GameState, featureId: FeatureId): string {
+  const tab = renderShopBody(state, 'build', { isScrollJackingOn: true, foundSpecializationIds: [] });
+  const start = tab.lastIndexOf('<article', tab.indexOf(`data-id="${featureId}"`));
+  return tab.slice(start, tab.indexOf('</article>', start));
+}
+
+describe('a feature you have worked on', () => {
+  /** A 2011 forum at level 25 slows the page; two refactors make it light enough that its next level helps again. */
+  const FORUM: FeatureId = 'forum';
+  const forum2011 = (): GameState => ({ ...createPlaytestState('social-2011', 'end', SEED, 'react'), hazardCountdownsMs: QUIET_HAZARDS, money: RICH });
+  const refactorUntilLight = (state: GameState): GameState => (isFeatureTooHeavy(state, FORUM) ? refactorUntilLight(refactorFeature(state, FORUM)) : state);
+
+  it('keeps sunset on its card once a refactor has made it light', () => {
+    const light = refactorUntilLight(forum2011());
+    assert.ok(light.refactorCounts[FORUM] > 0 && light.refactorCounts[FORUM] < MAX_REFACTORS, `${light.refactorCounts[FORUM]} refactors`);
+    assert.equal(isFeatureTooHeavy(light, FORUM), false);
+    assert.ok(isSunsetOffered(light, FORUM));
+    assert.ok(isRefactorOffered(light, FORUM), 'the refactors it has left too');
+    const card = cardOf(light, FORUM);
+    assert.match(card, /data-action="sunset-level"/);
+    assert.match(card, /It no longer slows the page/);
+  });
+
+  it('counts the levels it has sunset, and still offers a refactor', () => {
+    const twice = sunsetLevel(sunsetLevel(forum2011(), FORUM), FORUM);
+    assert.equal(twice.sunsetCounts[FORUM], 2);
+    assert.ok(isRefactorOffered(twice, FORUM));
+    assert.match(cardOf(twice, FORUM), /2 levels sunset/);
+    assert.match(cardOf(sunsetLevel(forum2011(), FORUM), FORUM), /1 level sunset/);
+  });
+
+  it('drops its tools once too few levels are left to bother', () => {
+    const refactored = refactorFeature(forum2011(), FORUM);
+    const small = { ...refactored, featureLevels: { ...refactored.featureLevels, [FORUM]: HEAVY_FEATURE_FROM_LEVEL - 1 } };
+    assert.equal(isSunsetOffered(small, FORUM), false);
+    assert.equal(isRefactorOffered(small, FORUM), false);
+    assert.match(cardOf(small, FORUM), /Refactored 1 of 3/);
+  });
+
+  it('never shows the tools on a feature nobody has touched while it is light', () => {
+    const state = forum2011();
+    const light = FEATURE_IDS.filter((id) => !isFeatureTooHeavy(state, id) && state.featureLevels[id] >= HEAVY_FEATURE_FROM_LEVEL);
+    assert.ok(light.length > 0);
+    light.forEach((id) => assert.equal(isSunsetOffered(state, id) || isRefactorOffered(state, id), false, id));
   });
 });
 
@@ -156,5 +222,12 @@ describe('a save from before refactoring', () => {
     const restored = restoreGameState({ ...older, saveVersion: SAVE_VERSION }, SEED);
     assert.ok(restored !== null);
     assert.equal(restored.refactorCounts[GALLERY], 0);
+  });
+
+  it('starts every feature with nothing sunset', () => {
+    const { sunsetCounts: _dropped, ...older } = heavy();
+    const restored = restoreGameState({ ...older, saveVersion: SAVE_VERSION }, SEED);
+    assert.ok(restored !== null);
+    assert.equal(restored.sunsetCounts[GALLERY], 0);
   });
 });

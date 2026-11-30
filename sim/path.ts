@@ -76,10 +76,6 @@ function switchOff(state: GameState, featureId: FeatureId): GameState | null {
 }
 
 const MOBILE_FRIENDLY_IDS: readonly UpgradeId[] = UPGRADE_IDS.filter((upgradeId) => UPGRADES_BY_ID[upgradeId].effects.some((effect) => effect.kind === 'mobile-friendly'));
-/** What makes a page load faster: lighter pages, a faster load. */
-const LIGHTER_PAGE_IDS: readonly UpgradeId[] = UPGRADE_IDS.filter((upgradeId) =>
-  UPGRADES_BY_ID[upgradeId].effects.some((effect) => (effect.kind === 'page-weight-multiplier' || effect.kind === 'load-time-multiplier') && effect.factor < 1),
-);
 
 type ConditionStep<K extends SpecializationCondition['kind']> = (state: GameState, condition: Extract<SpecializationCondition, { readonly kind: K }>) => GameState | null;
 
@@ -95,8 +91,6 @@ const STEPS: { readonly [K in SpecializationCondition['kind']]: ConditionStep<K>
   consent: (state, condition) => (state.consentBanner === condition.banner ? null : chooseConsentBanner(state, condition.banner)),
   'era-stat': () => null,
   'mobile-friendly': (state) => MOBILE_FRIENDLY_IDS.map((upgradeId) => buyIfAffordable(state, upgradeId)).find((bought) => bought !== null) ?? null,
-  'phone-load-under': (state) => LIGHTER_PAGE_IDS.map((upgradeId) => buyIfAffordable(state, upgradeId)).find((bought) => bought !== null) ?? null,
-  'ai-answer-share': () => null,
 };
 
 function stepTowards(state: GameState, condition: SpecializationCondition): GameState | null {

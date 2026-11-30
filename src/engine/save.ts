@@ -55,6 +55,7 @@ export function restoreGameState(value: unknown, fallbackSeed: number): GameStat
     featureLevels: { ...initial.featureLevels, ...restored.featureLevels },
     featureEarnings: { ...initial.featureEarnings, ...restored.featureEarnings },
     refactorCounts: { ...initial.refactorCounts, ...restored.refactorCounts },
+    sunsetCounts: { ...initial.sunsetCounts, ...restored.sunsetCounts },
     // Hazards added since: their first countdown, not an empty one that would spawn at once.
     hazardCountdownsMs: { ...initial.hazardCountdownsMs, ...restored.hazardCountdownsMs },
     infections: restored.infections.map(withMinigame),

@@ -78,6 +78,8 @@ const SERIAL_WEBMASTER_RUNS = 5;
 const PAGE_BLOAT_KB = 5_000;
 const FAST_PAGE_SECONDS = 0.5;
 const GPU_RICH = 100;
+/** About four runs' Backlinks, saved rather than spent. */
+const LINK_FARM_BACKLINKS = 50;
 const WORLD_ECONOMY = 105e12;
 const EARTH_POPULATION = 8e9;
 const MILKY_WAY_STARS = 400e9;
@@ -349,7 +351,7 @@ const ACHIEVEMENTS: readonly AchievementDefinition[] = [
   achievement('touch-grass', 'odd', '🌳', 'Touch grass', 'Stay away for eight hours. The site kept going.', (state) => state.runStats.longestAwayMs >= 8 * MS_PER_HOUR),
   achievement('sponsored-content', 'odd', '🤝', 'Sponsored content', 'Win a sponsor’s offer.', (state) => state.runStats.minigamesWon.includes('code-entry')),
   achievement('ship-it', 'odd', '🚢', 'Ship it', 'Hit the launch window.', (state) => state.runStats.minigamesWon.includes('launch-window')),
-  achievement('link-farm', 'odd', '🕸️', 'Link farm', 'Hold 100 Backlinks at once.', (_state, legacy) => legacy.backlinks >= 100),
+  achievement('link-farm', 'odd', '🕸️', 'Link farm', `Hold ${LINK_FARM_BACKLINKS} Backlinks at once.`, (_state, legacy) => legacy.backlinks >= LINK_FARM_BACKLINKS),
   achievement('hackerman', 'odd', '🕶️', 'Hackerman', 'Open the developer tools. The money on the screen was never the money in the game.', (state) => state.runStats.hasPokedWithDevTools, true),
 ];
 

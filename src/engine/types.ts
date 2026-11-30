@@ -661,6 +661,8 @@ export interface GameState {
   readonly switchedOffFeatureIds: readonly FeatureId[];
   /** How many times each feature has been refactored: each halves its weight per level, and costs it some users (feature-weight.ts). */
   readonly refactorCounts: Readonly<Record<FeatureId, number>>;
+  /** How many levels of each feature have been sunset: a feature worked on once keeps its tools on its card. */
+  readonly sunsetCounts: Readonly<Record<FeatureId, number>>;
   /** What the last relaunch's retired features still pay, and for how long (relaunch-money.ts). */
   readonly redirects: Redirects;
   readonly ownedDefenseIds: readonly DefenseId[];

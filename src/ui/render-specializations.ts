@@ -17,7 +17,7 @@ import {
   UPGRADES_BY_ID,
   TREE_IDS,
 } from '../engine';
-import type { ConditionProgress, EraId, GameState, SpecializationId } from '../engine';
+import type { ConditionProgress, EraId, FeatureId, GameState, SpecializationCondition, SpecializationId } from '../engine';
 import { escapeHtml } from './dom';
 
 /**
@@ -31,7 +31,6 @@ import { escapeHtml } from './dom';
  */
 
 const PERCENT = 100;
-const SECONDS_PER_MINUTE = 60;
 const FIRST_SPECIALIZED_ERA: EraId = 'web2-2005';
 const ALTERNATIVES_SHOWN = 2;
 
@@ -43,25 +42,31 @@ function percent(share: number): string {
   return `${Math.round(share * PERCENT)}%`;
 }
 
-function minutesAndSeconds(minutes: number): string {
-  const totalSeconds = Math.floor(minutes * SECONDS_PER_MINUTE);
-  return `${Math.floor(totalSeconds / SECONDS_PER_MINUTE)}:${String(totalSeconds % SECONDS_PER_MINUTE).padStart(2, '0')}`;
-}
-
-/** How far along, in the condition's own terms: "23% now", "2/5", "now 3.4 s". */
+/** How far along, in the condition’s own terms: "now 23%", "2/5", "now 6" ads. */
 const AMOUNTS: Readonly<Record<ConditionProgress['unit'], (progress: ConditionProgress) => string>> = {
   level: (progress) => `${Math.min(progress.current, progress.target)}/${progress.target}`,
   share: (progress) => `now ${percent(progress.current)}`,
   count: (progress) => `${Math.min(progress.current, progress.target)}/${progress.target}`,
   flag: () => '',
-  seconds: (progress) => `now ${progress.current.toFixed(1)} s`,
-  minutes: (progress) => `${minutesAndSeconds(Math.min(progress.current, progress.target))} of ${progress.target}:00`,
   ads: (progress) => `now ${progress.current}`,
 };
 
+/** How, for the conditions that aren't just "build more" or "keep playing": shown while one is still to do. */
+const CONDITION_HINTS: Readonly<Partial<Record<SpecializationCondition['kind'], string>>> = {
+  'switched-off': 'Switch it off on its Build card.',
+  'max-ads': 'Take ads down on the Ops tab.',
+  consent: 'Change the cookie banner on the Ops tab.',
+  'mobile-friendly': 'Learn the skill that fits pages to phones (Learn tab).',
+};
+
+function renderConditionHint(progress: ConditionProgress): string {
+  const hint = progress.isMet ? undefined : CONDITION_HINTS[progress.condition.kind];
+  return hint === undefined ? '' : `<span class="spec-condition-hint">${escapeHtml(hint)}</span>`;
+}
+
 function renderCondition(progress: ConditionProgress): string {
   const amount = progress.isMet ? '✓' : AMOUNTS[progress.unit](progress);
-  return `<li class="spec-condition${progress.isMet ? ' is-met' : ''}"><span>${escapeHtml(progress.label)}</span><span class="spec-condition-amount">${escapeHtml(amount)}</span></li>`;
+  return `<li class="spec-condition${progress.isMet ? ' is-met' : ''}"><span>${escapeHtml(progress.label)}</span><span class="spec-condition-amount">${escapeHtml(amount)}</span>${renderConditionHint(progress)}</li>`;
 }
 
 const UNLOCKED_NOTE = '<p class="spec-unlocked-note">✓ Unlocked. It stays yours to choose this era, whatever you build next.</p>';
@@ -111,7 +116,7 @@ function renderChooseButton(state: GameState, specializationId: SpecializationId
 
 function renderCard(state: GameState, specializationId: SpecializationId): string {
   const definition = SPECIALIZATIONS_BY_ID[specializationId];
-  const parents = definition.parents.length === 0 ? '' : `<p class="spec-lineage">Grows out of: ${definition.parents.map((id) => escapeHtml(SPECIALIZATIONS_BY_ID[id].name)).join(' or ')}</p>`;
+  const parents = definition.parents.length === 0 ? '' : `<p class="spec-lineage">Grows out of: ${escapeHtml(joinWithOr(definition.parents.map((id) => SPECIALIZATIONS_BY_ID[id].name)))}</p>`;
   return `<article class="spec-card${isSpecializationUnlocked(state, specializationId) ? ' is-unlocked' : ''}" data-specialization="${specializationId}">
     <span class="spec-icon" aria-hidden="true">${definition.icon}</span>
     <div class="spec-info">
@@ -130,13 +135,57 @@ const HOW_IT_WORKS =
   'They take commitment: put a big share of what you build this era into one feature, give something up, or pull something off. ' +
   'A specialization comes into view here when you’re half way there.';
 
+/** The feature a hidden specialization's first step is about: where to lean to bring it into view. */
+function findFirstStepFeature(specializationId: SpecializationId): FeatureId | null {
+  const [first] = SPECIALIZATIONS_BY_ID[specializationId].unlock;
+  return first !== undefined && 'featureId' in first ? first.featureId : null;
+}
+
+/** Possible for this site this era but not in view yet, and not secret: the ones a hint may point at. */
+function listHidden(state: GameState, foundIds: readonly SpecializationId[]): readonly SpecializationId[] {
+  return listOpenSpecializations(state).filter((id) => !SPECIALIZATIONS_BY_ID[id].isSecret && !isSpecializationInView(state, id, foundIds));
+}
+
+function joinWithOr(names: readonly string[]): string {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
+}
+
+function listLeanFeatureNames(hidden: readonly SpecializationId[]): string {
+  const features = [...new Set(hidden.map(findFirstStepFeature).filter((featureId): featureId is FeatureId => featureId !== null))];
+  return joinWithOr(features.map((featureId) => FEATURES_BY_ID[featureId].name));
+}
+
+function describeHiddenCount(count: number, isOnlyOnes: boolean): string {
+  const more = isOnlyOnes ? '' : ' more';
+  return count === 1 ? `One${more} is` : `${count}${more} are`;
+}
+
+/**
+ * Where the rest are, without naming them: the features their first steps lean on. Without it, a player who never
+ * happened to lean the right way couldn't tell there was anything else to find. With nothing in view, it is the note.
+ */
+function renderHiddenHint(state: GameState, foundIds: readonly SpecializationId[], isNothingInView: boolean): string {
+  const hidden = listHidden(state, foundIds);
+  return hidden.length === 0 ? renderNoHint(isNothingInView) : renderHint(hidden, isNothingInView);
+}
+
+function renderNoHint(isNothingInView: boolean): string {
+  return isNothingInView ? NOTHING_IN_VIEW : '';
+}
+
+function renderHint(hidden: readonly SpecializationId[], isNothingInView: boolean): string {
+  const opening = isNothingInView ? 'Nothing in view yet. ' : '';
+  return `<p class="spec-hidden-hint">${opening}${describeHiddenCount(hidden.length, isNothingInView)} possible for your site this era, out of view until you’re half way there. Put more of what you build into ${escapeHtml(listLeanFeatureNames(hidden))} to find out.</p>`;
+}
+
+const NOTHING_IN_VIEW = '<p class="spec-era-note">Nothing in view yet. Lean on one thing, and see what your site starts to become.</p>';
+
 function renderEraSection(state: GameState, foundIds: readonly SpecializationId[]): string {
   const eraId = ERAS_BY_ID[state.eraId].baseEraId;
   const chosen = findSpecializationOfEra(state, eraId);
   if (chosen !== null) return `<p class="spec-era-note">Your site became ${escapeHtml(describeArticle(chosen))} this era. The next chance comes with the next era.</p>`;
   const inView = TREE_IDS.filter((id) => isSpecializationInView(state, id, foundIds));
-  if (inView.length === 0) return '<p class="spec-era-note">Nothing in view yet. Lean on one thing, and see what your site starts to become.</p>';
-  return inView.map((id) => renderCard(state, id)).join('');
+  return `${inView.map((id) => renderCard(state, id)).join('')}${renderHiddenHint(state, foundIds, inView.length === 0)}`;
 }
 
 /** The Specialize tab: how it works, what the site has become, and this era's specializations in view. */

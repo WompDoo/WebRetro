@@ -6,8 +6,6 @@ import { SPECIALIZATION_IDS, SPECIALIZATIONS_BY_ID, SPECIALIZED_ERA_IDS } from '
 import type { EraStatId, SpecializationCondition, SpecializationDefinition, SpecializationEraPlan } from './content/specializations';
 import { UPGRADES_BY_ID } from './content/upgrades';
 import {
-  calculateAiAnswerShare,
-  calculatePhoneLoadTimeSeconds,
   isFeatureRetired,
   isFeatureSwitchedOff,
   isMobileFriendly,
@@ -55,8 +53,8 @@ export function findSpecializationOfEra(state: GameState, eraId: EraId): Special
 
 // ---------- Conditions ----------
 
-/** How a condition's numbers read: a level, a share of visitors, a count, a yes or no, seconds, minutes. */
-export type ConditionUnit = 'level' | 'share' | 'count' | 'flag' | 'seconds' | 'minutes' | 'ads';
+/** How a condition's numbers read: a level, a share of what's built, a count, a yes or no, ads on the page. */
+export type ConditionUnit = 'level' | 'share' | 'count' | 'flag' | 'ads';
 
 export interface ConditionProgress {
   readonly condition: SpecializationCondition;
@@ -102,6 +100,7 @@ const STAT_LABELS: Readonly<Record<EraStatId, string>> = {
   'spikes-ridden-out': 'Ride out a traffic spike without going down',
   'spam-cleaned': 'Sort the spam',
   'ddos-cleaned': 'Fend off a DDoS',
+  'scrapers-cleaned': 'Wall off an AI scraper swarm',
 };
 
 function readStat(state: GameState, statId: EraStatId): number {
@@ -110,6 +109,7 @@ function readStat(state: GameState, statId: EraStatId): number {
     'spikes-ridden-out': state.eraStats.spikesRiddenOut,
     'spam-cleaned': countCleanedOf(state, 'spam'),
     'ddos-cleaned': countCleanedOf(state, 'ddos'),
+    'scrapers-cleaned': countCleanedOf(state, 'scraper-swarm'),
   };
   return stats[statId];
 }
@@ -126,13 +126,6 @@ function hasNeverRunAnAd(state: GameState): boolean {
   return !state.runStats.hasPlacedAd && state.adCount === 0;
 }
 
-/** Faster is the goal: the page on a phone loads within this many seconds. */
-function measurePhoneLoad(state: GameState, condition: SpecializationCondition, seconds: number): ConditionProgress {
-  const current = calculatePhoneLoadTimeSeconds(state);
-  const isMet = current <= seconds;
-  return { condition, label: `Loads in under ${seconds} s on a phone`, unit: 'seconds', current, target: seconds, isMet, ratio: isMet ? YES : towards(seconds, current) };
-}
-
 type Measures = { readonly [K in SpecializationCondition['kind']]: (state: GameState, condition: Extract<SpecializationCondition, { kind: K }>) => ConditionProgress };
 
 const MEASURES: Measures = {
@@ -146,8 +139,6 @@ const MEASURES: Measures = {
   consent: (state, condition) => flag(condition, `${CONSENT_BANNERS_BY_ID[condition.banner].name} on the site`, state.consentBanner === condition.banner),
   'era-stat': (state, condition) => progress(condition, STAT_LABELS[condition.stat], 'count', readStat(state, condition.stat), condition.count),
   'mobile-friendly': (state, condition) => flag(condition, 'Works on phones', isMobileFriendly(state)),
-  'phone-load-under': (state, condition) => measurePhoneLoad(state, condition, condition.seconds),
-  'ai-answer-share': (state, condition) => progress(condition, `AI answers take ${Math.round(condition.share * 100)}% of the clicks`, 'share', calculateAiAnswerShare(state), condition.share),
 };
 
 function measureCondition(state: GameState, condition: SpecializationCondition): ConditionProgress {
