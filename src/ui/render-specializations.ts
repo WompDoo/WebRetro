@@ -31,7 +31,6 @@ import { escapeHtml } from './dom';
  */
 
 const PERCENT = 100;
-const SECONDS_PER_MINUTE = 60;
 const FIRST_SPECIALIZED_ERA: EraId = 'web2-2005';
 const ALTERNATIVES_SHOWN = 2;
 
@@ -43,19 +42,12 @@ function percent(share: number): string {
   return `${Math.round(share * PERCENT)}%`;
 }
 
-function minutesAndSeconds(minutes: number): string {
-  const totalSeconds = Math.floor(minutes * SECONDS_PER_MINUTE);
-  return `${Math.floor(totalSeconds / SECONDS_PER_MINUTE)}:${String(totalSeconds % SECONDS_PER_MINUTE).padStart(2, '0')}`;
-}
-
-/** How far along, in the condition's own terms: "23% now", "2/5", "now 3.4 s". */
+/** How far along, in the condition’s own terms: "now 23%", "2/5", "now 6" ads. */
 const AMOUNTS: Readonly<Record<ConditionProgress['unit'], (progress: ConditionProgress) => string>> = {
   level: (progress) => `${Math.min(progress.current, progress.target)}/${progress.target}`,
   share: (progress) => `now ${percent(progress.current)}`,
   count: (progress) => `${Math.min(progress.current, progress.target)}/${progress.target}`,
   flag: () => '',
-  seconds: (progress) => `now ${progress.current.toFixed(1)} s`,
-  minutes: (progress) => `${minutesAndSeconds(Math.min(progress.current, progress.target))} of ${progress.target}:00`,
   ads: (progress) => `now ${progress.current}`,
 };
 
@@ -65,7 +57,6 @@ const CONDITION_HINTS: Readonly<Partial<Record<SpecializationCondition['kind'], 
   'max-ads': 'Take ads down on the Ops tab.',
   consent: 'Change the cookie banner on the Ops tab.',
   'mobile-friendly': 'Learn the skill that fits pages to phones (Learn tab).',
-  'phone-load-under': 'Fewer ads, refactored or sunset features, and old features switched off all make the page lighter.',
 };
 
 function renderConditionHint(progress: ConditionProgress): string {

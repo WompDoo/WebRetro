@@ -1,25 +1,19 @@
 import {
   buyFeature,
   buyUpgrade,
-  calculateFeatureVisitorsPerSecond,
-  calculateFeatureWeightPerLevelKb,
   calculateSpecializationProgress,
   calculateSpendingShare,
   canBuyFeature,
   canBuyUpgrade,
   canChooseSpecialization,
-  canRefactorFeature,
-  canSwitchFeature,
   chooseConsentBanner,
   chooseSpecialization,
   ERAS_BY_ID,
   FEATURE_IDS,
   FEATURES_BY_ID,
   isFeatureSwitchedOff,
-  isFeatureOnPage,
   isSpecializationOpen,
   LEAN_FLOOR_SHARE_OF_BUDGET,
-  refactorFeature,
   removeAd,
   SPECIALIZATION_ITEMS,
   SPECIALIZATIONS_BY_ID,
@@ -82,55 +76,6 @@ function switchOff(state: GameState, featureId: FeatureId): GameState | null {
 }
 
 const MOBILE_FRIENDLY_IDS: readonly UpgradeId[] = UPGRADE_IDS.filter((upgradeId) => UPGRADES_BY_ID[upgradeId].effects.some((effect) => effect.kind === 'mobile-friendly'));
-/** What makes a page load faster: lighter pages, a faster load. */
-const LIGHTER_PAGE_IDS: readonly UpgradeId[] = UPGRADE_IDS.filter((upgradeId) =>
-  UPGRADES_BY_ID[upgradeId].effects.some((effect) => (effect.kind === 'page-weight-multiplier' || effect.kind === 'load-time-multiplier') && effect.factor < 1),
-);
-
-function buyLighterPage(state: GameState): GameState | null {
-  return LIGHTER_PAGE_IDS.map((upgradeId) => buyIfAffordable(state, upgradeId)).find((bought) => bought !== null) ?? null;
-}
-
-/** What a feature's levels weigh on the page now: what a refactor halves, and what switching it off saves. */
-function weighOnPage(state: GameState, featureId: FeatureId): number {
-  return isFeatureOnPage(state, featureId) ? state.featureLevels[featureId] * calculateFeatureWeightPerLevelKb(state, featureId) : 0;
-}
-
-function refactorHeaviest(state: GameState): GameState | null {
-  const refactorable = FEATURE_IDS.filter((featureId) => canRefactorFeature(state, featureId));
-  const [heaviest] = [...refactorable].sort((first, second) => weighOnPage(state, second) - weighOnPage(state, first));
-  return heaviest === undefined ? null : refactorFeature(state, heaviest);
-}
-
-function removeAnAd(state: GameState): GameState | null {
-  return state.adCount > 0 ? removeAd(state) : null;
-}
-
-function visitorsPerKb(state: GameState, featureId: FeatureId): number {
-  return calculateFeatureVisitorsPerSecond(state, featureId) / weighOnPage(state, featureId);
-}
-
-function isDeadWeight(state: GameState, featureId: FeatureId): boolean {
-  const isOlder = FEATURES_BY_ID[featureId].eraId !== ERAS_BY_ID[state.eraId].baseEraId;
-  return isOlder && canSwitchFeature(state, featureId) && weighOnPage(state, featureId) > 0;
-}
-
-/** An older feature that brings the fewest visitors for its weight: what a phone-first site gives up first. */
-function switchOffDeadWeight(state: GameState): GameState | null {
-  const candidates = FEATURE_IDS.filter((featureId) => isDeadWeight(state, featureId));
-  const [deadWeight] = [...candidates].sort((first, second) => visitorsPerKb(state, first) - visitorsPerKb(state, second));
-  return deadWeight === undefined ? null : toggleFeature(state, deadWeight);
-}
-
-/**
- * A faster page on a phone, the way a player gets one: lighter-page upgrades, then refactors of the heaviest features,
- * then fewer ads, then switching off the old features that bring the least for their weight.
- */
-const SLIMMING_STEPS: readonly ((state: GameState) => GameState | null)[] = [buyLighterPage, refactorHeaviest, removeAnAd, switchOffDeadWeight];
-
-function slimPage(state: GameState): GameState | null {
-  return SLIMMING_STEPS.reduce<GameState | null>((slimmed, step) => slimmed ?? step(state), null);
-}
 
 type ConditionStep<K extends SpecializationCondition['kind']> = (state: GameState, condition: Extract<SpecializationCondition, { readonly kind: K }>) => GameState | null;
 
@@ -146,7 +91,6 @@ const STEPS: { readonly [K in SpecializationCondition['kind']]: ConditionStep<K>
   consent: (state, condition) => (state.consentBanner === condition.banner ? null : chooseConsentBanner(state, condition.banner)),
   'era-stat': () => null,
   'mobile-friendly': (state) => MOBILE_FRIENDLY_IDS.map((upgradeId) => buyIfAffordable(state, upgradeId)).find((bought) => bought !== null) ?? null,
-  'phone-load-under': (state) => slimPage(state),
 };
 
 function stepTowards(state: GameState, condition: SpecializationCondition): GameState | null {
@@ -166,7 +110,7 @@ function buyHeldItems(state: GameState): GameState | null {
 }
 
 /** What a committed player leaves for the end: the lean, and the sacrifices that would cost income all era. */
-const LAST_KINDS: readonly SpecializationCondition['kind'][] = ['spending-share', 'switched-off', 'max-ads', 'consent', 'phone-load-under'];
+const LAST_KINDS: readonly SpecializationCondition['kind'][] = ['spending-share', 'switched-off', 'max-ads', 'consent'];
 
 function isLeftForLast(condition: SpecializationCondition): boolean {
   return LAST_KINDS.includes(condition.kind);
@@ -240,11 +184,6 @@ export function avoidsOffPath(state: GameState, path: readonly TreeSpecializatio
   const leanSkill = FEATURES_BY_ID[lean].requiredSkillId;
   const onPath = [`feature:${lean}`, `skill:${leanSkill ?? ''}`];
   return (option) => DILUTING_PREFIXES.some((prefix) => option.label.startsWith(prefix)) && !onPath.includes(option.label);
-}
-
-/** A phone-first unlock wants the ads down: while slimming the page for one, the bot doesn't put them back up. */
-export function isSlimmingPage(state: GameState, path: readonly TreeSpecializationId[]): boolean {
-  return listUnmet(state, path).some((condition) => condition.kind === 'phone-load-under');
 }
 
 /** A path through a specialization that asks for a run without a single ad (the wiki) never places one, from 1997 on. */

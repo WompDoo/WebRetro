@@ -128,9 +128,9 @@ describe('a condition that isn’t just building', () => {
     return tab.slice(start, tab.indexOf('</article>', start));
   };
 
-  it('says how, while it is still to do: where the switch is, what makes a phone page lighter', () => {
+  it('says how, while it is still to do: where the switch is, where ads come down', () => {
     assert.match(cardOf(inEra('web2-2005', []), 'photos'), /Flash intro switched off[\s\S]*Switch it off on its Build card/);
-    assert.match(cardOf(inEra('platform-2018', ['photos']), 'stories'), /Fewer ads, refactored or sunset features, and old features switched off all make the page lighter/);
+    assert.match(cardOf(inEra('platform-2018', ['photos']), 'stories'), /At most 4 ads[\s\S]*Take ads down on the Ops tab/);
   });
 
   it('drops the how once it is done', () => {

@@ -104,9 +104,7 @@ Done (4.2 s) · 182 KB · Server ▮▮▮▮▮▮▯▯ 74%
   - **QA** in the Ops tab cuts the churn: unit tests and code review (2011), end-to-end tests (2018) and AI-written
     tests (2024, which help less). They count for refactors already done, and unlike other Ops multipliers they keep
     working in later eras: a test suite is resilience, not an edge that becomes the baseline.
-  - The slow-page tips name the feature whose refactor would help most. The path sim's player refactors the heaviest
-    features (and takes ads down, then switches old features off) when a specialization asks for a fast phone page;
-    no sim player sunsets.
+  - The slow-page tips name the feature whose refactor would help most. The sim bot refactors; it never sunsets.
 - **Load time** = page weight on the era's connection. From 2011 desktops and phones differ: broadband 700 KB/s
   but 3G 90 KB/s (2011), fiber 3,000 KB/s but "slow 4G" 200 KB/s (2018, what the speed test throttles itself to).
   The desktop view's status bar names both ("Done (0.2 s · 3.2 s on phones)"); the phone view shows the phone's.

@@ -37,7 +37,7 @@ import {
 } from '../src/engine';
 import { AD_LABEL, claimOfferWhenNoticed, decide, effectiveIncome, reactToHazards, renewWhenNoticed, typeKeystrokes, underlyingIncome } from './bot';
 import { applySimSpecialization, applySwitches, SIM_SPECIALIZATION, SWITCHED_OFF } from './switches';
-import { avoidsAdsAllRun, avoidsOffPath, chooseOnPath, describeSpendingShares, isPumping, isSlimmingPage, SIM_PATH, startSecondRun, steerOnPath } from './path';
+import { avoidsAdsAllRun, avoidsOffPath, chooseOnPath, describeSpendingShares, isPumping, SIM_PATH, startSecondRun, steerOnPath } from './path';
 import type { ExtraAvoid, PlayerProfile } from './bot';
 
 
@@ -127,13 +127,10 @@ function avoidsWhilePumping(state: GameState, path: readonly TreeSpecializationI
   return pumping ? avoidsOffPath(state, path) : () => false;
 }
 
-/**
- * A path through the wiki never places an ad, all run, and one slimming its page for a phone-speed unlock doesn't put
- * them back up while it pumps; any path holds off what would spoil a lean while pumping.
- */
+/** A path through the wiki never places an ad, all run; any path holds off what would spoil a lean while pumping. */
 function pathAvoids(state: GameState, path: readonly TreeSpecializationId[], pumping: boolean): ExtraAvoid {
   const offPath = avoidsWhilePumping(state, path, pumping);
-  const isAdFree = avoidsAdsAllRun(path) || (pumping && isSlimmingPage(state, path));
+  const isAdFree = avoidsAdsAllRun(path);
   return (option) => (isAdFree && option.label === AD_LABEL) || offPath(option);
 }
 

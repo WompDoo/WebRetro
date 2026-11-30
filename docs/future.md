@@ -283,7 +283,7 @@ The classic game is unchanged.
 | 2011 | 📰 News & viral | HuffPost, BuzzFeed | Blog network or Forum | 35% into One-pager · Share buttons 25 · fend off a DDoS |
 | 2011 | ⭐ Reviews & local | Yelp, TripAdvisor, Foursquare | Forum or Photo sharing | 35% into Sign in with… · Map mashup 30 · works on phones |
 | 2011 | 🛒 Online shop | Etsy, Amazon | open door | Photo gallery 40 · Sign in with… 15 · at most 2 ads |
-| 2018 | 📸 Stories app | Instagram, Snapchat | Social network or Photo sharing | 40% into Stories · Photo gallery 50 · loads in under 2.5 s on a phone |
+| 2018 | 📸 Stories app | Instagram, Snapchat | Social network or Photo sharing | 40% into Stories · Photo gallery 50 · at most 4 ads |
 | 2018 | 🎞️ Streaming service | Netflix, YouTube Premium | Live streaming, Video site or News & viral (the pivot to video) | 35% into Pricing table · Video player 30 · at most 2 ads |
 | 2018 | ✉️ Newsletter platform | Substack, Medium | News & viral, Microblog or Blog network | 50% into Newsletter · Pricing table 10 · the honest consent banner |
 | 2018 | 🧳 Marketplace | Airbnb, Amazon Marketplace, Uber | Online shop or Reviews | 40% into Language switcher · Pricing table 10 · Learn OAuth |
@@ -377,7 +377,7 @@ and every unlock condition and achievement was checked against the rules (`tests
 
 | Path | What the sweep found |
 |---|---|
-| Photos → social → stories → AI studio | Stories never unlocked: its phone page under 2.5 s sat at 5.8 s with 14 ads, and the sim player only bought lighter-page upgrades. It now slims a page the way a player can: refactors, fewer ads, old features off. |
+| Photos → social → stories → AI studio | Stories never unlocked: it asked for a phone page under 2.5 s, and the sites it grows out of can't keep one. A photo site's gallery adds a level every half minute (its users upload), so by 2018 it is past level 100 and the page only gets heavier; a sim player that refactored, took every ad down and switched old features off still sat at 10–40 s, its server overloaded. Phone speed also hangs on the framework and the hosting, which the card doesn't show. It asks for at most 4 ads instead: the bulk of a phone page's weight, and one sacrifice you can see. |
 | Blog network → news → newsletter → AI answer engine | The answer engine never unlocked: it asked AI answers to take 30% of the clicks, and the 2024 boost Write for AI answers halves that for good, silently. It asks to wall off an AI scraper swarm instead. |
 | Video → live streaming → streaming service → short-video | All four. |
 | Forum → reviews → marketplace → agent store | All four. |
@@ -391,7 +391,7 @@ and every unlock condition and achievement was checked against the rules (`tests
 - **Out of view isn't out of reach.** The Specialize tab shows a specialization half way to its first step, so a player
   who never leaned the right way saw nothing else to find. It now counts the ones still possible this era and names the
   features to lean on, never the specializations themselves or the secret ones. Conditions that aren't building say
-  how: where the switch is, where ads come down, what makes a phone page lighter.
+  how: where the switch is, where ads come down, where the cookie banner changes.
 - Everything else checked out: Hamster dance (dancing hamsters need e-cards built, in a third run's 1997), Sparkle
   trail (cursor 60 costs about $150M in 2005), Page bloat (5 MB in 2005 without gzip, sprites and optimized GIFs, with
   a Flash intro near level 20), Firefighter (viruses alone come every two minutes or so), Seen it all, Speedrun

@@ -32,8 +32,7 @@ export type SpecializationCondition =
   | { readonly kind: 'never-an-ad' }
   | { readonly kind: 'consent'; readonly banner: ConsentBanner }
   | { readonly kind: 'era-stat'; readonly stat: EraStatId; readonly count: number }
-  | { readonly kind: 'mobile-friendly' }
-  | { readonly kind: 'phone-load-under'; readonly seconds: number };
+  | { readonly kind: 'mobile-friendly' };
 
 /** What a specialization keeps from its sacrifice, for the rest of the run. */
 export type SpecializationRestriction =
@@ -367,7 +366,9 @@ export const SPECIALIZATIONS_BY_ID: Readonly<Record<SpecializationId, Specializa
     eraId: 'platform-2018',
     parents: ['social', 'photos'],
     isSecret: false,
-    unlock: [lean('stories', 0.4), feature('photo-gallery', 50), { kind: 'phone-load-under', seconds: 2.5 }],
+    // A clean feed to swipe, ads later. It used to ask for a phone page under 2.5 s, out of reach for the sites it grows
+    // out of: a photo site's gallery adds a level every half minute, and the page only gets heavier.
+    unlock: [lean('stories', 0.4), feature('photo-gallery', 50), maxAds(4)],
     restriction: null,
     eras: {
       'platform-2018': plan('stories', 15, [adValue(1.2), adAnnoyance(0.8)]),
