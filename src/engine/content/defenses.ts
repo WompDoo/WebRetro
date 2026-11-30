@@ -25,6 +25,7 @@ export const DEFENSES_BY_ID: Readonly<Record<DefenseId, DefenseDefinition>> = {
     adValueFactor: NO_PENALTY,
     revenueUpkeepShare: 0.1,
     upgradesFrom: null,
+    isSecurity: true,
   },
   'premium-ad-network': {
     id: 'premium-ad-network',
@@ -41,6 +42,7 @@ export const DEFENSES_BY_ID: Readonly<Record<DefenseId, DefenseDefinition>> = {
     adValueFactor: 0.75,
     revenueUpkeepShare: NO_UPKEEP,
     upgradesFrom: null,
+    isSecurity: false,
   },
   captcha: {
     id: 'captcha',
@@ -58,6 +60,7 @@ export const DEFENSES_BY_ID: Readonly<Record<DefenseId, DefenseDefinition>> = {
     adValueFactor: NO_PENALTY,
     revenueUpkeepShare: NO_UPKEEP,
     upgradesFrom: null,
+    isSecurity: true,
   },
   'ddos-protection': {
     id: 'ddos-protection',
@@ -74,6 +77,7 @@ export const DEFENSES_BY_ID: Readonly<Record<DefenseId, DefenseDefinition>> = {
     adValueFactor: NO_PENALTY,
     revenueUpkeepShare: 0.05,
     upgradesFrom: null,
+    isSecurity: true,
   },
   // Browsers built pop-up blockers in from 2004: from then on a site could promise none at all. An upgrade of the
   // premium ad network, not a second defense: it replaces it, trade-off and all.
@@ -92,6 +96,7 @@ export const DEFENSES_BY_ID: Readonly<Record<DefenseId, DefenseDefinition>> = {
     adValueFactor: 0.8,
     revenueUpkeepShare: NO_UPKEEP,
     upgradesFrom: 'premium-ad-network',
+    isSecurity: false,
   },
   'bot-shield': {
     id: 'bot-shield',
@@ -108,6 +113,7 @@ export const DEFENSES_BY_ID: Readonly<Record<DefenseId, DefenseDefinition>> = {
     adValueFactor: NO_PENALTY,
     revenueUpkeepShare: NO_UPKEEP,
     upgradesFrom: null,
+    isSecurity: true,
   },
   guardrails: {
     id: 'guardrails',
@@ -124,6 +130,7 @@ export const DEFENSES_BY_ID: Readonly<Record<DefenseId, DefenseDefinition>> = {
     adValueFactor: NO_PENALTY,
     revenueUpkeepShare: 0.03,
     upgradesFrom: null,
+    isSecurity: true,
   },
 };
 

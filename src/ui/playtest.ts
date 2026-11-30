@@ -156,6 +156,26 @@ function renderSpeed(view: PlaytestView): string {
   return `<h3 class="playtest-heading">Game speed</h3><p class="playtest-buttons">${buttons}</p>`;
 }
 
+const ACHIEVEMENTS_STILL_ON = 'Any tool below, game speed too, stops this run earning achievements. Your next run earns them again.';
+const ACHIEVEMENTS_OFF = 'This run has used the tools, so it earns no achievements now. Your next run does.';
+
+/** Said before the first tool is used, not found out at the end of a run. */
+function renderAchievementsWarning(state: GameState): string {
+  return `<p class="playtest-achievements">🏆 ${state.runStats.usedPlaytest ? ACHIEVEMENTS_OFF : ACHIEVEMENTS_STILL_ON}</p>`;
+}
+
 export function renderPlaytestPanel(state: GameState, view: PlaytestView): string {
-  return [renderEraJumps(state), renderBackup(view), renderMoney(state), renderMinigames(), renderHazards(state), renderBuffs(state), renderCursors(state), renderSpecializations(state), renderRuns(state), renderSpeed(view)].join('');
+  return [
+    renderAchievementsWarning(state),
+    renderEraJumps(state),
+    renderBackup(view),
+    renderMoney(state),
+    renderMinigames(),
+    renderHazards(state),
+    renderBuffs(state),
+    renderCursors(state),
+    renderSpecializations(state),
+    renderRuns(state),
+    renderSpeed(view),
+  ].join('');
 }

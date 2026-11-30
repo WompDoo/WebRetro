@@ -1,5 +1,5 @@
 import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_CATEGORY_NAMES, ACHIEVEMENT_CATEGORY_REVEALS, ACHIEVEMENT_IDS, ACHIEVEMENTS_BY_ID, ERAS_BY_ID, isAchievementRevealed, isRevealReached, SPECIALIZATIONS_BY_ID, TREE_IDS } from '../engine';
-import type { AchievementCategory, AchievementDefinition, AchievementId, GameState, LegacyState, SpecializationId } from '../engine';
+import type { AchievementCategory, AchievementDefinition, AchievementId, FindMiss, GameState, LegacyState, SpecializationId } from '../engine';
 import { escapeHtml } from './dom';
 
 /**
@@ -42,8 +42,24 @@ const SHOWN_TEXT: Readonly<Record<TileLook, (id: AchievementId) => TileText>> = 
 
 const TILE_CLASSES: Readonly<Record<TileLook, string>> = { earned: ' is-earned', hidden: ' is-hidden', secret: ' is-secret', locked: '' };
 
-function describeStatus(legacy: LegacyState, id: AchievementId): string {
-  return isEarned(legacy, id) ? 'Earned' : 'Not yet';
+const PLAYTEST_MISS = 'Not this run: it used the playtest tools. Your next run can earn it.';
+
+/** A run-long goal says where this run stands, so a run that missed it doesn't end in a silent no. */
+function describeRunGoal(state: GameState, findMiss: FindMiss): string {
+  if (state.runStats.usedPlaytest) return PLAYTEST_MISS;
+  const miss = findMiss(state);
+  return miss === null ? 'On track this run: finish it to earn this.' : `Missed this run: ${miss}. Your next run can still earn it.`;
+}
+
+function describeUnearned(state: GameState, id: AchievementId): string {
+  const { findMiss } = ACHIEVEMENTS_BY_ID[id];
+  return findMiss === null ? 'Not yet' : describeRunGoal(state, findMiss);
+}
+
+/** Only a tile that shows what it asks says where the run stands: a blurred or secret one gives nothing away. */
+function describeStatus(state: GameState, id: AchievementId, look: TileLook): string {
+  if (look === 'earned') return 'Earned';
+  return look === 'locked' ? describeUnearned(state, id) : 'Not yet';
 }
 
 function renderTile(id: string, icon: string, classes: string, tip: string): string {
@@ -51,8 +67,9 @@ function renderTile(id: string, icon: string, classes: string, tip: string): str
 }
 
 function describeAchievement(state: GameState, legacy: LegacyState, id: AchievementId): string {
-  const shown = SHOWN_TEXT[findTileLook(state, legacy, id)](id);
-  return `<b>${escapeHtml(shown.name)}</b> ${escapeHtml(shown.description)} <i>${describeStatus(legacy, id)}</i>`;
+  const look = findTileLook(state, legacy, id);
+  const shown = SHOWN_TEXT[look](id);
+  return `<b>${escapeHtml(shown.name)}</b> ${escapeHtml(shown.description)} <i>${escapeHtml(describeStatus(state, id, look))}</i>`;
 }
 
 function renderAchievementTile(state: GameState, legacy: LegacyState, id: AchievementId): string {

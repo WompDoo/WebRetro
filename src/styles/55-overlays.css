@@ -126,6 +126,8 @@
 /* Playtest: hidden from players; ?playtest or five taps on the money turns it on. */
 .playtest-button { position: fixed; right: 14px; bottom: 14px; z-index: 40; padding: 8px 14px; border: 2px solid var(--line); border-radius: 999px; background: var(--caution); color: var(--on-caution); font-weight: 700; box-shadow: var(--lift-small); cursor: pointer; }
 .playtest-card { max-width: 560px; max-height: calc(100dvh - 32px); overflow-y: auto; }
+/* What the tools cost, before the first one is used. */
+.playtest-achievements { margin: 0 0 4px; padding: 6px 10px; border: 1px dashed var(--line-soft); border-radius: 6px; color: var(--ink-soft); font-size: 12.5px; }
 .playtest-heading { margin: 14px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
 .playtest-eras { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .playtest-era { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 6px 8px; border: 2px solid var(--line-soft); border-radius: 6px; }
