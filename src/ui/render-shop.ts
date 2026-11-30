@@ -930,9 +930,16 @@ function renderOpsGroup(state: GameState): string {
   return `<h3 class="shop-group-title">DevOps</h3>${rows}${renderVisitedList(state, boughtOps(state), 'running')}`;
 }
 
+/** Security keeps attackers out; the pop-up-free ad deals are ads, so they sit with Monetization. */
+function renderDefenseRows(state: GameState, isSecurity: boolean): string {
+  return getUnlockedDefenseIds(state)
+    .filter((defenseId) => DEFENSES_BY_ID[defenseId].isSecurity === isSecurity)
+    .map((defenseId) => renderDefenseRow(state, defenseId))
+    .join('');
+}
+
 function renderSecurityTab(state: GameState): string {
-  const defenses = getUnlockedDefenseIds(state).map((defenseId) => renderDefenseRow(state, defenseId)).join('');
-  return `${renderCertificateRow(state)}<h3 class="shop-group-title">Monetization</h3>${renderAdRow(state)}${renderConsentRow(state)}<h3 class="shop-group-title">Hosting</h3>${renderHostingRow(state)}${renderOpsGroup(state)}<h3 class="shop-group-title">Security</h3>${defenses}`;
+  return `${renderCertificateRow(state)}<h3 class="shop-group-title">Monetization</h3>${renderAdRow(state)}${renderDefenseRows(state, false)}${renderConsentRow(state)}<h3 class="shop-group-title">Hosting</h3>${renderHostingRow(state)}${renderOpsGroup(state)}<h3 class="shop-group-title">Security</h3>${renderDefenseRows(state, true)}`;
 }
 
 // ---------- Tabs ----------

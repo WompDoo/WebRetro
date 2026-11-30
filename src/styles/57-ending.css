@@ -41,6 +41,7 @@
 
 /* The credits. */
 /* After the thanks, the real tip jar. */
+.ending-playtest-note { margin: 0 0 10px; color: var(--ink-soft); font-size: 13.5px; }
 .ending-support { margin: -4px 0 12px; font-size: 14px; color: var(--ink-soft); }
 .ending-support .support-link { font-weight: 700; }
 .credits-table { width: 100%; margin: 6px 0 4px; border-collapse: collapse; font-size: 13px; }

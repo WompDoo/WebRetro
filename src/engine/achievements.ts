@@ -1,4 +1,6 @@
+import { DEFENSES_BY_ID } from './content/defenses';
 import { ERAS_BY_ID } from './content/eras';
+import { FRAMEWORKS_BY_ID } from './content/frameworks';
 import { SPECIALIZATIONS_BY_ID } from './content/specializations';
 import { UPGRADES_BY_ID } from './content/upgrades';
 import {
@@ -15,7 +17,7 @@ import {
 import { listEraDurations } from './era-records';
 import { INFECTION_MINIGAMES } from './hazards';
 import { TREE_IDS } from './specializations';
-import type { AchievementId, AnyMinigameId, EraId, FeatureId, FrameworkId, GameState, HazardKind, LegacyState, SpecializationId, UpgradeEffect, UpgradeId } from './types';
+import type { AchievementId, AnyMinigameId, DefenseId, EraId, FeatureId, FrameworkId, GameState, HazardKind, LegacyState, SpecializationId, UpgradeEffect, UpgradeId } from './types';
 
 /**
  * Achievements: what a player has done, across every run in this browser. Each is checked against the game, its run
@@ -58,9 +60,16 @@ export interface AchievementDefinition {
   readonly isSecret: boolean;
   readonly reveal: AchievementReveal;
   readonly isEarned: (state: GameState, legacy: LegacyState) => boolean;
+  /**
+   * For a goal a whole run has to keep (no hires, no security, no ads, one framework): what has already put it out of
+   * reach this run, said plainly, or null while it's still on track. Null for every other achievement.
+   */
+  readonly findMiss: FindMiss | null;
 }
 
 type Check = (state: GameState, legacy: LegacyState) => boolean;
+/** What has put a run-long goal out of reach this run, or null while it's still on track. */
+export type FindMiss = (state: GameState) => string | null;
 
 const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 3_600_000;
@@ -140,9 +149,40 @@ function countHosting(state: GameState, prefix: string): number {
   return id.startsWith(prefix) ? Number(id.slice(prefix.length)) : 0;
 }
 
-function hasHiredHelp(state: GameState): boolean {
-  return state.purchasedUpgradeIds.some((upgradeId) => UPGRADES_BY_ID[upgradeId].effects.some((effect) => effect.kind === 'auto-keystrokes'));
+function isHire(upgradeId: UpgradeId): boolean {
+  return UPGRADES_BY_ID[upgradeId].effects.some((effect) => effect.kind === 'auto-keystrokes');
 }
+
+function describeFirst<T>(items: readonly T[], describe: (item: T) => string): string | null {
+  const [first] = items;
+  return first === undefined ? null : describe(first);
+}
+
+/** The first hire of the run, by name. */
+const findHiredHelp: FindMiss = (state) => describeFirst(state.purchasedUpgradeIds.filter(isHire), (upgradeId) => `you hired help (${UPGRADES_BY_ID[upgradeId].name})`);
+
+function isSecurityOwned(defenseId: DefenseId): boolean {
+  return DEFENSES_BY_ID[defenseId].isSecurity;
+}
+
+/** Security only: the ad deals that cut pop-ups are ads, not security. */
+const findSecurityBought: FindMiss = (state) => describeFirst(state.ownedDefenseIds.filter(isSecurityOwned), (defenseId) => `you bought ${DEFENSES_BY_ID[defenseId].name}`);
+
+const findAdPlaced: FindMiss = (state) => (state.runStats.hasPlacedAd ? 'you put up an ad' : null);
+
+/** Another framework than the one asked for (or any at all, for no framework): picking one is for the whole run. */
+function pickedOtherThan(framework: FrameworkId | null): FindMiss {
+  return (state) => {
+    const chosen = findChosenFramework(state);
+    return chosen === null || chosen === framework ? null : `you picked ${FRAMEWORKS_BY_ID[chosen].name}`;
+  };
+}
+
+function withArticle(name: string): string {
+  return /^[aeiou]/i.test(name) ? `an ${name}` : `a ${name}`;
+}
+
+const findSpecialized: FindMiss = (state) => describeFirst(state.specializationIds, (id) => `your site became ${withArticle(SPECIALIZATIONS_BY_ID[id].name.toLowerCase())}`);
 
 function isAdWall(state: GameState): boolean {
   return state.adCount >= ERAS_BY_ID[state.eraId].maxAds;
@@ -231,7 +271,17 @@ function achievement(
   isEarned: Check,
   isSecret = false,
 ): AchievementDefinition {
-  return { id, category, icon, name, description, isEarned, isSecret, reveal: REVEALS[id] ?? 'start' };
+  return { id, category, icon, name, description, isEarned, isSecret, reveal: REVEALS[id] ?? 'start', findMiss: null };
+}
+
+/** Kept all run: earned at the finish if nothing put it out of reach, and the window can say what did. */
+function runGoal(definition: AchievementDefinition, findMiss: FindMiss): AchievementDefinition {
+  return { ...definition, findMiss };
+}
+
+/** Earned at the finish if nothing missed it on the way. */
+function finishedWithout(findMiss: FindMiss): Check {
+  return finishedWith((state) => findMiss(state) === null);
 }
 
 const ACHIEVEMENTS: readonly AchievementDefinition[] = [
@@ -270,7 +320,7 @@ const ACHIEVEMENTS: readonly AchievementDefinition[] = [
   achievement('ten-x-engineer', 'typing', '🦸', '10x engineer', `Catch fire ${FIRES_IN_ONE_ERA} times in one era. LinkedIn would like a word.`, (state) => state.eraStats.onFireStarts >= FIRES_IN_ONE_ERA),
   achievement('this-is-fine', 'typing', '🐶', 'This is fine', `Catch fire ${FIRES_THIS_IS_FINE} times in one run. The coffee’s still warm.`, (state) => state.runStats.onFireStarts >= FIRES_THIS_IS_FINE),
   achievement('not-a-bug', 'typing', '🐛', 'It’s not a bug, it’s a feature', `Make ${TYPOS} typos in one run.`, (state) => state.runStats.typos >= TYPOS),
-  achievement('do-it-yourself', 'typing', '🛠️', 'Do it yourself', 'Finish a run without hiring anyone to type for you.', finishedWith((state) => !hasHiredHelp(state))),
+  runGoal(achievement('do-it-yourself', 'typing', '🛠️', 'Do it yourself', 'Finish a run without hiring anyone to type for you.', finishedWithout(findHiredHelp)), findHiredHelp),
 
   // ---------- Money ----------
   achievement('ramen-profitable', 'money', '🍜', 'Ramen profitable', 'Make $10 a second: enough to live on instant noodles, as start-ups used to say.', incomeOf(10)),
@@ -300,14 +350,17 @@ const ACHIEVEMENTS: readonly AchievementDefinition[] = [
   achievement('clean-sweep', 'trouble', '🧹', 'Clean sweep', `Clean up ${CLEANUPS_IN_AN_ERA} infections in one era.`, (state) => Object.values(state.eraStats.cleanedByKind).reduce((total, cleaned) => total + cleaned, 0) >= CLEANUPS_IN_AN_ERA),
   achievement('firefighter', 'trouble', '🧯', 'Firefighter', `Clean up ${CLEANUPS_IN_A_RUN} infections in one run.`, (state) => state.runStats.cleanups >= CLEANUPS_IN_A_RUN),
   achievement('seen-it-all', 'trouble', '🎮', 'Seen it all', 'Win every kind of minigame in one run.', (state) => EVERY_MINIGAME.every((minigameId) => state.runStats.minigamesWon.includes(minigameId))),
-  achievement('security-through-obscurity', 'trouble', '🙈', 'Security through obscurity', 'Finish a run without buying a single security feature. Nobody will find it, right?', finishedWith((state) => state.ownedDefenseIds.length === 0)),
+  runGoal(
+    achievement('security-through-obscurity', 'trouble', '🙈', 'Security through obscurity', 'Finish a run without buying a single security feature. Nobody will find it, right?', finishedWithout(findSecurityBought)),
+    findSecurityBought,
+  ),
 
   // ---------- Ads and cookies ----------
   achievement('free-mp3-player', 'ads', '🎁', 'You won a free MP3 player!', 'Fall for a pop-up. You are the 1,000,000th visitor, after all.', (state) => state.runStats.scamsFallenFor > 0),
   achievement('popup-blocker', 'ads', '🚫', 'Pop-up blocker', `Close ${POPUPS_CLOSED} pop-ups in one run.`, (state) => state.runStats.popupsClosed >= POPUPS_CLOSED),
   achievement('ad-wall', 'ads', '📢', 'Ad wall', 'Run as many ads as the era allows. Visitors scroll past them looking for the page.', isAdWall),
   achievement('no-ads-no-problem', 'ads', '🕊️', 'No ads, no problem', 'Run the site for ten minutes without a single ad.', (state) => state.eraStats.adFreeMs >= 10 * MS_PER_MINUTE, true),
-  achievement('ad-free-web', 'ads', '🌱', 'Ad-free web', 'Finish a run without a single ad. The tip jar, the pro accounts and the patrons paid for all of it.', finishedWith((state) => !state.runStats.hasPlacedAd)),
+  runGoal(achievement('ad-free-web', 'ads', '🌱', 'Ad-free web', 'Finish a run without a single ad. The tip jar, the pro accounts and the patrons paid for all of it.', finishedWithout(findAdPlaced)), findAdPlaced),
   achievement('accept-all', 'ads', '✅', 'Accept all', 'Put up a cookie banner whose biggest button says “Accept all”.', (state) => state.consentBanner === 'dark-pattern'),
   achievement('do-not-track', 'ads', '🙅', 'Do Not Track', 'Put up a cookie banner that really asks.', (state) => state.consentBanner === 'honest'),
   achievement('cookie-monster', 'ads', '🍪', 'Cookie monster', 'Get fined over your cookies.', hitBy('privacy-fine')),
@@ -327,18 +380,21 @@ const ACHIEVEMENTS: readonly AchievementDefinition[] = [
   achievement('web3', 'tech', '⛓️', 'Web3', 'Put the guestbook on a blockchain. Each signature costs $43 in gas.', bought('blockchain-guestbook')),
   achievement('prompt-engineer', 'tech', '🪄', 'Prompt engineer', 'Learn to ask the AI nicely. It’s a job title now.', bought('prompt-engineering')),
   achievement('ai-slop', 'tech', '🗑️', 'AI slop', 'AI articles at level 30. Nobody reads them; other AIs do.', level('ai-articles', 30)),
-  achievement('react-developer', 'tech', '⚛️', 'React developer', 'Finish a run with React.', finishedWith(withFramework('react'))),
-  achievement('angular-developer', 'tech', '🅰️', 'Angular developer', 'Finish a run with Angular.', finishedWith(withFramework('angular'))),
-  achievement('vue-developer', 'tech', '💚', 'Vue developer', 'Finish a run with Vue.', finishedWith(withFramework('vue'))),
+  runGoal(achievement('react-developer', 'tech', '⚛️', 'React developer', 'Finish a run with React.', finishedWith(withFramework('react'))), pickedOtherThan('react')),
+  runGoal(achievement('angular-developer', 'tech', '🅰️', 'Angular developer', 'Finish a run with Angular.', finishedWith(withFramework('angular'))), pickedOtherThan('angular')),
+  runGoal(achievement('vue-developer', 'tech', '💚', 'Vue developer', 'Finish a run with Vue.', finishedWith(withFramework('vue'))), pickedOtherThan('vue')),
   achievement('framework-wars-veteran', 'tech', '🎖️', 'Framework wars veteran', 'Finish a run with each framework: React, Angular and Vue.', earnedAlready(['react-developer', 'angular-developer', 'vue-developer'])),
-  achievement('jquery-forever', 'tech', '💲', 'jQuery forever', 'Finish a run without ever picking a framework.', finishedWith(withFramework(null))),
+  runGoal(achievement('jquery-forever', 'tech', '💲', 'jQuery forever', 'Finish a run without ever picking a framework.', finishedWithout(pickedOtherThan(null))), pickedOtherThan(null)),
 
   // ---------- Specializations ----------
   achievement('specialist', 'tree', '🎯', 'Specialist', 'Make your site something more: choose a specialization.', (state) => state.specializationIds.length > 0),
   achievement('explorer', 'tree', '🧭', 'Explorer', `Find ${EXPLORER_FINDS} specializations, across all your runs.`, (_state, legacy) => legacy.foundSpecializationIds.length >= EXPLORER_FINDS),
   achievement('full-stack', 'tree', '🥞', 'Full stack', 'One specialization from every era, on one site.', (state) => state.specializationIds.length >= FULL_STACK),
   achievement('collector', 'tree', '📚', 'Collector', 'Find every specialization, across all your runs.', (_state, legacy) => TREE_IDS.every((id) => legacy.foundSpecializationIds.includes(id))),
-  achievement('just-a-homepage', 'tree', '🏠', 'Just a homepage', 'Finish a second run without ever specializing.', finishedWith((state) => state.runNumber >= 2 && state.specializationIds.length === 0)),
+  runGoal(
+    achievement('just-a-homepage', 'tree', '🏠', 'Just a homepage', 'Finish a second run without ever specializing.', finishedWith((state) => state.runNumber >= 2 && findSpecialized(state) === null)),
+    findSpecialized,
+  ),
   achievement('pivot-to-video', 'tree', '📹', 'Pivot to video', 'A news site that turns into a video site, like half the news sites of 2017.', (state) => state.specializationIds.includes('news') && VIDEO_SITES.some((id) => state.specializationIds.includes(id))),
   achievement('move-fast', 'tree', '🏎️', 'Move fast and break things', 'A social network with a broken build.', (state) => state.specializationIds.includes('social') && state.infections.some((infection) => infection.kind === 'broken-build')),
   achievement('secret-door', 'tree', '🗝️', 'Secret door', 'Unlock a specialization nobody told you about.', (state) => state.unlockedSpecializationIds.some((id) => SPECIALIZATIONS_BY_ID[id].isSecret), true),

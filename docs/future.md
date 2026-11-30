@@ -393,6 +393,14 @@ and every unlock condition and achievement was checked against the rules (`tests
   who never leaned the right way saw nothing else to find. It now counts the ones still possible this era and names the
   features to lean on, never the specializations themselves or the secret ones. Conditions that aren't building say
   how: where the switch is, where ads come down, where the cookie banner changes.
+- **Run-long achievements say where the run stands.** A tester finished a run with no hires and no security and
+  didn't get Do it yourself or Security through obscurity. A clean run earns both, in the engine and in the page; the
+  likeliest cause is the playtest tools (game speed included), which stop a run earning achievements and said so only
+  in Options and the achievements window. Now the eight goals a finish earns (no hires, no security, no ads, no
+  framework or one framework, no specialization) say "On track this run" or "Missed this run: you hired help (Pay your
+  little brother to type)" in the achievements window; the playtest panel says what the tools cost before the first
+  one is used, and a touched run's ending says it earned nothing. The pop-up-free ad deals moved from Security to
+  Monetization and no longer count as security.
 - Everything else checked out: Hamster dance (dancing hamsters need e-cards built, in a third run's 1997), Sparkle
   trail (cursor 60 costs about $150M in 2005), Page bloat (5 MB in 2005 without gzip, sprites and optimized GIFs, with
   a Flash intro near level 20), Firefighter (viruses alone come every two minutes or so), Seen it all, Speedrun

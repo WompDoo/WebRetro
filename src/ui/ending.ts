@@ -196,12 +196,18 @@ function renderCreditRows(records: readonly EraRecord[]): string {
     .join('');
 }
 
+/** A run the playtest tools changed earned no achievements: the ending says so, rather than leaving the window to. */
+function renderPlaytestNote(state: GameState): string {
+  return state.runStats.usedPlaytest ? '<p class="ending-playtest-note">🧪 This run used the playtest tools, so it earned no achievements. Your next run can.</p>' : '';
+}
+
 function renderCredits(state: GameState): string {
   const records = listArchive(state);
   return `<p class="story-year">${FIRST_YEAR} → ${ENDING_YEAR}</p>
     <h2 id="end-heading">You built a website for ${ENDING_YEAR - FIRST_YEAR} years</h2>
     <table class="credits-table"><thead><tr><th scope="col">Era</th><th scope="col">Played</th><th scope="col">Visitors at the end</th><th scope="col">Earning</th></tr></thead><tbody>${renderCreditRows(records)}</tbody></table>
     <ul class="end-stats"><li><b>${formatMinutes(state.playTimeMs)}</b> played</li><li><b>${formatCompactNumber(state.lifetimeVisitors)}</b> visitors</li><li><b>${formatMoney(state.lifetimeEarnings)}</b> earned</li><li><b>${formatWholeNumber(state.keystrokes)}</b> keystrokes</li></ul>
+    ${renderPlaytestNote(state)}
     <p class="ending-epilogue">Written, designed, hosted, debugged and relaunched by you. Thanks for playing Under Construction.</p>
     <p class="ending-support">Enjoyed it? ${renderSupportLink('Buy me a coffee on Ko-fi ☕', 'support-link')}</p>
     <div class="overlay-actions">

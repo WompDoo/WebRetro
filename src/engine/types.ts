@@ -485,6 +485,11 @@ export interface DefenseDefinition {
   readonly revenueUpkeepShare: number;
   /** The defense this one upgrades: it's offered once you own that one, and buying it replaces it. */
   readonly upgradesFrom: DefenseId | null;
+  /**
+   * Keeps attackers or bad output off the site. The others are ad deals (fewer pop-ups for less ad money): they sit
+   * with the ads, and a run without security can still have them.
+   */
+  readonly isSecurity: boolean;
 }
 
 export interface EraGateRequirement {
