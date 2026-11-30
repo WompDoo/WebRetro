@@ -377,15 +377,16 @@ and every unlock condition and achievement was checked against the rules (`tests
 
 | Path | What the sweep found |
 |---|---|
-| Photos → social → stories → AI studio | Stories never unlocked: it asked for a phone page under 2.5 s, and the sites it grows out of can't keep one. A photo site's gallery adds a level every half minute (its users upload), so by 2018 it is past level 100 and the page only gets heavier; a sim player that refactored, took every ad down and switched old features off still sat at 10–40 s, its server overloaded. Phone speed also hangs on the framework and the hosting, which the card doesn't show. It asks for at most 4 ads instead: the bulk of a phone page's weight, and one sacrifice you can see. |
-| Blog network → news → newsletter → AI answer engine | The answer engine never unlocked: it asked AI answers to take 30% of the clicks, and the 2024 boost Write for AI answers halves that for good, silently. It asks to wall off an AI scraper swarm instead. |
+| Photos → social → stories → AI studio | Stories never unlocked: it asked for a phone page under 2.5 s, and the sites it grows out of can't keep one. A photo site's gallery adds a level every half minute (its users upload), so by 2018 it is past level 100 and the page only gets heavier; a sim player that refactored, took every ad down and switched old features off still sat at 10–40 s, its server overloaded. Phone speed also hangs on the framework and the hosting, which the card doesn't show. It asks for at most 4 ads instead: the bulk of a phone page's weight, and one sacrifice you can see. All four unlock now; 2018 takes 32 minutes. |
+| Blog network → news → newsletter → AI answer engine | The answer engine never unlocked: it asked AI answers to take 30% of the clicks, and the 2024 boost Write for AI answers halves that for good, silently. It asks to wall off an AI scraper swarm instead, and all four unlock. |
 | Video → live streaming → streaming service → short-video | All four. |
 | Forum → reviews → marketplace → agent store | All four. |
 | Wiki → shop → professional → AI companion | All four. |
 | Forum → microblog → chat community → AI companion | All four. |
 
 - **Pivot to video** asked for a news site that became a video site, and no lineage allowed one without Serial
-  founder (a third-run perk). A streaming service now grows out of News & viral too.
+  founder (a third-run perk). A streaming service now grows out of News & viral too: blog network → news → streaming
+  service → short-video plays through.
 - **Link farm** asked for 100 Backlinks held at once: about eight runs of saving every one (a run earns about a dozen).
   It asks for 50.
 - **Out of view isn't out of reach.** The Specialize tab shows a specialization half way to its first step, so a player
