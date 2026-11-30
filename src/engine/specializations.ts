@@ -6,7 +6,6 @@ import { SPECIALIZATION_IDS, SPECIALIZATIONS_BY_ID, SPECIALIZED_ERA_IDS } from '
 import type { EraStatId, SpecializationCondition, SpecializationDefinition, SpecializationEraPlan } from './content/specializations';
 import { UPGRADES_BY_ID } from './content/upgrades';
 import {
-  calculateAiAnswerShare,
   calculatePhoneLoadTimeSeconds,
   isFeatureRetired,
   isFeatureSwitchedOff,
@@ -102,6 +101,7 @@ const STAT_LABELS: Readonly<Record<EraStatId, string>> = {
   'spikes-ridden-out': 'Ride out a traffic spike without going down',
   'spam-cleaned': 'Sort the spam',
   'ddos-cleaned': 'Fend off a DDoS',
+  'scrapers-cleaned': 'Wall off an AI scraper swarm',
 };
 
 function readStat(state: GameState, statId: EraStatId): number {
@@ -110,6 +110,7 @@ function readStat(state: GameState, statId: EraStatId): number {
     'spikes-ridden-out': state.eraStats.spikesRiddenOut,
     'spam-cleaned': countCleanedOf(state, 'spam'),
     'ddos-cleaned': countCleanedOf(state, 'ddos'),
+    'scrapers-cleaned': countCleanedOf(state, 'scraper-swarm'),
   };
   return stats[statId];
 }
@@ -147,7 +148,6 @@ const MEASURES: Measures = {
   'era-stat': (state, condition) => progress(condition, STAT_LABELS[condition.stat], 'count', readStat(state, condition.stat), condition.count),
   'mobile-friendly': (state, condition) => flag(condition, 'Works on phones', isMobileFriendly(state)),
   'phone-load-under': (state, condition) => measurePhoneLoad(state, condition, condition.seconds),
-  'ai-answer-share': (state, condition) => progress(condition, `AI answers take ${Math.round(condition.share * 100)}% of the clicks`, 'share', calculateAiAnswerShare(state), condition.share),
 };
 
 function measureCondition(state: GameState, condition: SpecializationCondition): ConditionProgress {

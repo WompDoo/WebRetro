@@ -20,7 +20,7 @@ import type { ConsentBanner, FeatureId, SpecializationId, SpecializedEraId, Upgr
  */
 
 /** What a run counts per era, for unlocks that ask for something done rather than bought. */
-export type EraStatId = 'on-fire' | 'spikes-ridden-out' | 'spam-cleaned' | 'ddos-cleaned';
+export type EraStatId = 'on-fire' | 'spikes-ridden-out' | 'spam-cleaned' | 'ddos-cleaned' | 'scrapers-cleaned';
 
 export type SpecializationCondition =
   | { readonly kind: 'feature-level'; readonly featureId: FeatureId; readonly level: number }
@@ -33,8 +33,7 @@ export type SpecializationCondition =
   | { readonly kind: 'consent'; readonly banner: ConsentBanner }
   | { readonly kind: 'era-stat'; readonly stat: EraStatId; readonly count: number }
   | { readonly kind: 'mobile-friendly' }
-  | { readonly kind: 'phone-load-under'; readonly seconds: number }
-  | { readonly kind: 'ai-answer-share'; readonly share: number };
+  | { readonly kind: 'phone-load-under'; readonly seconds: number };
 
 /** What a specialization keeps from its sacrifice, for the rest of the run. */
 export type SpecializationRestriction =
@@ -383,7 +382,8 @@ export const SPECIALIZATIONS_BY_ID: Readonly<Record<SpecializationId, Specializa
     pitch: 'Originals, autoplay, and “are you still watching?”',
     money: 'Subscriptions instead of ads: two at most.',
     eraId: 'platform-2018',
-    parents: ['live-streaming', 'video'],
+    // A news site can pivot to video too, the way half of them did around 2017.
+    parents: ['live-streaming', 'video', 'news'],
     isSecret: false,
     unlock: [lean('pricing-table', 0.35), feature('video-player', 30), maxAds(2)],
     restriction: keepsAdsAtMost(2),
@@ -486,7 +486,9 @@ export const SPECIALIZATIONS_BY_ID: Readonly<Record<SpecializationId, Specializa
     eraId: 'ai-2024',
     parents: ['newsletter', 'news', 'reviews'],
     isSecret: false,
-    unlock: [lean('ai-search', 0.4), feature('ai-articles', 15), { kind: 'ai-answer-share', share: 0.3 }],
+    // Its own kind's trouble: other people's AI scrapers. (It used to ask AI answers to take 30% of the clicks, which
+    // the Write for AI answers boost made impossible for good, with nothing on screen to say so.)
+    unlock: [lean('ai-search', 0.4), feature('ai-articles', 15), stat('scrapers-cleaned', 1)],
     restriction: null,
     eras: { 'ai-2024': plan('ai-search', 15, [adValue(1.1)]) },
     legacy: keeps('ai-search'),

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createPlaytestState, ERAS_BY_ID, FEATURE_IDS, LEAN_FLOOR_SHARE_OF_BUDGET } from '../src/engine';
+import { createPlaytestState, ERAS_BY_ID, FEATURE_IDS, LEAN_FLOOR_SHARE_OF_BUDGET, MAX_REFACTORS } from '../src/engine';
 import type { GameState } from '../src/engine';
 import type { PurchaseOption } from '../sim/bot';
-import { avoidsOffPath, calculateLeanShortfall, chooseOnPath, describeSpendingShares, findPathTarget, isPumping, readSimPath, startSecondRun, steerOnPath } from '../sim/path';
+import { avoidsOffPath, calculateLeanShortfall, chooseOnPath, describeSpendingShares, findPathTarget, isPumping, isSlimmingPage, readSimPath, startSecondRun, steerOnPath } from '../sim/path';
 import { QUIET_HAZARDS } from './quiet-hazards';
 
 const SEED = 9;
@@ -74,6 +74,24 @@ describe('the sim player who chases a path', () => {
     const shopping = steerOnPath(chosen, ['photos'], false);
     assert.ok(shopping !== null);
     assert.ok(shopping.purchasedUpgradeIds.includes('learn-exif'));
+  });
+
+  it('slims the page for a phone-speed unlock: refactors first, then fewer ads, then old features off', () => {
+    const base = startSecondRun({ ...createPlaytestState('platform-2018', 'end', SEED, 'react'), hazardCountdownsMs: QUIET_HAZARDS, money: 1e18 });
+    const ready: GameState = { ...base, specializationIds: ['photos', 'social'], featureLevels: { ...base.featureLevels, 'photo-gallery': 50 } };
+    const path = ['photos', 'social', 'stories'] as const;
+    assert.ok(isSlimmingPage(ready, path), 'a phone page too slow for stories');
+    const countRefactors = (state: GameState): number => Object.values(state.refactorCounts).reduce((sum, count) => sum + count, 0);
+    const refactored = steerOnPath(ready, path, true);
+    assert.ok(refactored !== null && countRefactors(refactored) === 1, 'a refactor of the heaviest feature');
+    const usedUp = { ...ready, refactorCounts: Object.fromEntries(FEATURE_IDS.map((featureId) => [featureId, MAX_REFACTORS])) as GameState['refactorCounts'] };
+    assert.equal(steerOnPath(usedUp, path, true)?.adCount, usedUp.adCount - 1, 'then an ad comes down');
+    // Refactored to the hilt and ad-free, a huge gallery still weighs the phone page down: an old feature goes off.
+    const adFree = { ...usedUp, adCount: 0, featureLevels: { ...usedUp.featureLevels, 'photo-gallery': 400 } };
+    assert.ok(isSlimmingPage(adFree, path));
+    const switched = steerOnPath(adFree, path, true);
+    assert.ok(switched !== null && switched.switchedOffFeatureIds.length > adFree.switchedOffFeatureIds.length, 'then an old feature goes off');
+    assert.equal(isSlimmingPage(ready, ['photos']), false, 'no phone-speed unlock, no slimming');
   });
 
   it('describes where the era’s money went, biggest first', () => {

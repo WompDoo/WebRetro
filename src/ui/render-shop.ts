@@ -70,6 +70,10 @@ import {
   REFACTOR_WEIGHT_FACTOR,
   isRefactorOffered,
   isSunsetOffered,
+  areWeightToolsShown,
+  countRefactorsLeft,
+  isRefactorUnlocked,
+  MAX_REFACTORS,
   calculateAdsGain,
   findAdRoom,
   hasSupportersToLose,
@@ -169,7 +173,7 @@ function renderBuildableEffect(state: GameState, featureId: FeatureId): string {
  */
 function describeNetLoss(state: GameState, featureId: FeatureId): string {
   const net = calculateFeatureLevelsNetVisitors(state, featureId, 1);
-  const infoTip = isFeatureTooHeavy(state, featureId) ? renderHeavyInfoTip(state, featureId) : '';
+  const infoTip = isFeatureTooHeavy(state, featureId) ? renderWeightTip(state, featureId) : '';
   return net < 0 ? `<p class="shop-effect is-tradeoff weight-note">But its weight slows the page: −${formatCompactNumber(-net)} visitors/s overall${infoTip}</p>` : '';
 }
 
@@ -185,7 +189,7 @@ function renderBulkButton(state: GameState, featureId: FeatureId, amount: BuyAmo
 function renderFeatureBuyButtons(state: GameState, featureId: FeatureId): string {
   const single = buyButton('buy-feature', featureId, calculateFeatureLevelsCost(state, featureId, 1));
   const bulk = BULK_AMOUNTS.map((amount) => renderBulkButton(state, featureId, amount)).join('');
-  return `<div class="buy-group">${single}<div class="buy-bulk-row">${bulk}</div>${renderHeavyFeatureIfHeavy(state, featureId)}</div>`;
+  return `<div class="buy-group">${single}<div class="buy-bulk-row">${bulk}</div>${renderWeightToolsIfShown(state, featureId)}</div>`;
 }
 
 function toggleButtonClass(isOn: boolean): string {
@@ -264,11 +268,13 @@ function formatKb(kb: number): string {
   return `${formatCompactNumber(kb)} KB`;
 }
 
+/** The count it has left and the price rule, said where the button's number would otherwise come from nowhere. */
 function describeRefactor(state: GameState, featureId: FeatureId): string {
   const weightKb = calculateFeatureWeightPerLevelKb(state, featureId);
   const churn = formatPercent(calculateRefactorChurnShare(state));
   const net = formatSignedVisitors(calculateRefactorNetVisitors(state, featureId));
-  return `Refactor it: every level stays and weighs half (${formatKb(weightKb)} → ${formatKb(weightKb * REFACTOR_WEIGHT_FACTOR)}), but the new bugs drive off ${churn} of its users. ${net} overall.`;
+  const left = `${countRefactorsLeft(state, featureId)} of ${MAX_REFACTORS} left`;
+  return `Refactor it (${left}): every level stays and weighs half (${formatKb(weightKb)} → ${formatKb(weightKb * REFACTOR_WEIGHT_FACTOR)}), but the new bugs drive off ${churn} of its users. ${net} overall. Each refactor costs twice the last.`;
 }
 
 function describeSunset(state: GameState, featureId: FeatureId): string {
@@ -283,8 +289,10 @@ function renderSunsetButton(state: GameState, featureId: FeatureId): string {
 }
 
 const HEAVY_FEATURE_KEY = 'Too heavy? Ways to make it lighter:';
+const SLIMMED_FEATURE_KEY = 'It no longer slows the page. To make it lighter still:';
 const HEAVY_FEATURE_QA = 'Tests and reviews in the Ops tab cut the users a refactor loses, past refactors too.';
 const SUNSET_HINT = 'Learn web analytics (Learn tab) to see what nobody uses: then you can sunset a level of it for money back.';
+const REFACTORS_USED_UP = `Refactored ${MAX_REFACTORS} times: no rewrite makes it any lighter.`;
 
 /**
  * A slow page gets lighter without selling what you built: a heavy feature's card offers a refactor (every level
@@ -295,13 +303,19 @@ function describeSunsetOrHow(state: GameState, featureId: FeatureId): string {
   return isSunsetOffered(state, featureId) ? describeSunset(state, featureId) : SUNSET_HINT;
 }
 
-/** Refactoring arrives in 2011, with its QA; before then the note doesn't mention it. */
+/** Refactoring arrives in 2011, with its QA; before then the note doesn't mention it. After three, it says so. */
 function describeRefactorLines(state: GameState, featureId: FeatureId): readonly string[] {
-  return isRefactorOffered(state, featureId) ? [describeRefactor(state, featureId), HEAVY_FEATURE_QA] : [];
+  if (!isRefactorUnlocked(state)) return [];
+  return countRefactorsLeft(state, featureId) > 0 ? [describeRefactor(state, featureId), HEAVY_FEATURE_QA] : [REFACTORS_USED_UP];
 }
 
-function renderHeavyInfoTip(state: GameState, featureId: FeatureId): string {
-  return renderInfoTip([HEAVY_FEATURE_KEY, describeSunsetOrHow(state, featureId), ...describeRefactorLines(state, featureId)]);
+function describeWeightToolsKey(state: GameState, featureId: FeatureId): string {
+  return isFeatureTooHeavy(state, featureId) ? HEAVY_FEATURE_KEY : SLIMMED_FEATURE_KEY;
+}
+
+/** What each way out would do now, and what the refactors so far did. */
+function renderWeightTip(state: GameState, featureId: FeatureId): string {
+  return renderInfoTip([describeWeightToolsKey(state, featureId), describeSunsetOrHow(state, featureId), ...describeRefactorLines(state, featureId), ...describeRefactorHistory(state, featureId)]);
 }
 
 function renderRefactorButton(state: GameState, featureId: FeatureId): string {
@@ -313,14 +327,14 @@ function renderSunsetButtonIfOffered(state: GameState, featureId: FeatureId): st
   return isSunsetOffered(state, featureId) ? renderSunsetButton(state, featureId) : '';
 }
 
-function renderHeavyFeature(state: GameState, featureId: FeatureId): string {
+function renderWeightTools(state: GameState, featureId: FeatureId): string {
   const buttons = renderRefactorButton(state, featureId) + renderSunsetButtonIfOffered(state, featureId);
   return buttons === '' ? '' : `<div class="heavy-actions">${buttons}</div>`;
 }
 
 const ORIGINAL_WEIGHT = 1;
 
-/** What its refactors did, so far: kept on the card after it stops being heavy. */
+/** What its refactors did, so far. */
 function describeRefactored(state: GameState, featureId: FeatureId): string {
   const count = state.refactorCounts[featureId];
   const weightShare = formatPercent(REFACTOR_WEIGHT_FACTOR ** count);
@@ -328,13 +342,42 @@ function describeRefactored(state: GameState, featureId: FeatureId): string {
   return `Its levels weigh ${weightShare} of what they did before its ${count === 1 ? 'refactor' : `${count} refactors`}, and ${lostShare} of its users left over the bugs.`;
 }
 
-function renderRefactored(state: GameState, featureId: FeatureId): string {
-  const count = state.refactorCounts[featureId];
-  return count > 0 ? `<p class="shop-effect is-tradeoff refactored-note">Refactored ${count}×${renderInfoTip([describeRefactored(state, featureId)])}</p>` : '';
+function describeRefactorHistory(state: GameState, featureId: FeatureId): readonly string[] {
+  return state.refactorCounts[featureId] > 0 ? [describeRefactored(state, featureId)] : [];
 }
 
-function renderHeavyFeatureIfHeavy(state: GameState, featureId: FeatureId): string {
-  return isFeatureTooHeavy(state, featureId) ? renderHeavyFeature(state, featureId) : '';
+function describeRefactorCount(state: GameState, featureId: FeatureId): string {
+  const count = state.refactorCounts[featureId];
+  return count > 0 ? `Refactored ${count} of ${MAX_REFACTORS}` : '';
+}
+
+function describeSunsetCount(state: GameState, featureId: FeatureId): string {
+  const count = state.sunsetCounts[featureId];
+  return count > 0 ? `${count} ${count === 1 ? 'level' : 'levels'} sunset` : '';
+}
+
+function renderHistoryTip(state: GameState, featureId: FeatureId): string {
+  const lines = describeRefactorHistory(state, featureId);
+  return lines.length > 0 ? renderInfoTip(lines) : '';
+}
+
+/**
+ * The tip goes where the card already explains itself: on the red line while it slows the page, here once it doesn't.
+ * With its tools gone (too few levels left to bother), only what the refactors did.
+ */
+function renderRecordTip(state: GameState, featureId: FeatureId): string {
+  if (isFeatureTooHeavy(state, featureId)) return '';
+  return areWeightToolsShown(state, featureId) ? renderWeightTip(state, featureId) : renderHistoryTip(state, featureId);
+}
+
+/** What's been done to it so far, "Refactored 1 of 3 · 2 levels sunset": kept on the card after it stops being heavy. */
+function renderSlimmedRecord(state: GameState, featureId: FeatureId): string {
+  const record = [describeRefactorCount(state, featureId), describeSunsetCount(state, featureId)].filter((part) => part !== '').join(' · ');
+  return record === '' ? '' : `<p class="shop-effect refactored-note">${record}${renderRecordTip(state, featureId)}</p>`;
+}
+
+function renderWeightToolsIfShown(state: GameState, featureId: FeatureId): string {
+  return areWeightToolsShown(state, featureId) ? renderWeightTools(state, featureId) : '';
 }
 
 function renderFeatureRow(state: GameState, featureId: FeatureId, view: ShopView): string {
@@ -352,7 +395,7 @@ function renderFeatureRow(state: GameState, featureId: FeatureId, view: ShopView
       <h3 class="shop-name">${escapeHtml(getFeatureDisplayName(featureId, state.eraId))} ${levelChip}${renderSpecializationBadge(featureId)}</h3>
       <p class="shop-desc">${escapeHtml(FEATURES_BY_ID[featureId].description)}</p>
       ${effect}
-      ${renderRefactored(state, featureId)}
+      ${renderSlimmedRecord(state, featureId)}
       ${toggle}
     </div>
     ${button}
@@ -1014,6 +1057,7 @@ export function calculateShopSignature(state: GameState, tab: ShopTab, view: Sho
     state.enabledDefenseIds.join(','),
     state.switchedOffFeatureIds.join(','),
     Object.values(state.refactorCounts).join(','),
+    Object.values(state.sunsetCounts).join(','),
     state.consentBanner,
     state.hostingTier,
     ERAS_BY_ID[state.eraId].hasServerLoad ? Math.round(calculateServerLoad(state) * 20) : 0,
