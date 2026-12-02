@@ -2,7 +2,10 @@
 
 Every item from the tester's bug doc ("Putukad"), as the tester wrote it, and what became of it. The tester-doc skill
 (`.claude/skills/tester-doc/`) reads the doc and reports only what isn't here yet; it adds each new item once it's
-triaged. The doc's link stays out of the repository: its id is in the "webretro" cloud environment.
+triaged, and marks fixed items in the doc itself once they're live. The doc's link stays out of the repository: its
+id is in the "webretro" cloud environment.
+
+2026-12-02: the five items below were marked "✅ Fixed" in the doc (live in v87).
 
 | Read | Item (the tester's words) | Screenshot | Status |
 |---|---|---|---|
