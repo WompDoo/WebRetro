@@ -72,3 +72,21 @@ Keep the user's language for the doc's title and items when quoting them.
 
 Then add the new items to `docs/tester-doc-triage.md`, with their status and PR, in the same PR as the fixes (or a
 docs-only PR when nothing needed fixing).
+
+## 7. Mark them fixed in the doc
+
+Once the fixes are merged and the artifact republished, mark each fixed item in the doc so the tester can re-check it
+(`select:mcp__Google_Docs__update_doc`). Never change the tester's own words; add a note at the end of the item's line:
+
+- read the doc again first, and pass its `revisionId` as `writeControl.requiredRevisionId`, so nothing is written if
+  the tester edited it in between (read again and redo the indexes then);
+- for each item, `insertText` at its paragraph's `endIndex - 1` (just before the line's newline): " ✅ Fixed: " and
+  what changed, in a few words a player understands; a heading whose sub-items are all fixed gets "✅ All fixed
+  (live in vN)";
+- style each inserted range green italic (`updateTextStyle`, rgb 0.13/0.55/0.2, `italic`, with `underline` and `bold`
+  off, since an insert next to a link inherits it);
+- send the requests from the bottom of the doc up, each insert followed by its style, so earlier indexes don't move;
+  lengths are UTF-16 code units;
+- read the doc back and check each note sits on the right line.
+
+Note in `docs/tester-doc-triage.md` that the items were marked in the doc.
