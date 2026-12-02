@@ -1,24 +1,30 @@
 ---
 name: tester-doc
-description: Read a tester's Google Doc bug list for this game, screenshots included, and triage it. Use whenever the user shares a docs.google.com/document link with playtest feedback, bugs ("Putukad") or screenshots, or asks what a tester reported.
+description: Read the tester's Google Doc bug list for this game ("Putukad"), screenshots included, and triage what's new in it. Use whenever the user mentions the tester's doc, the bug list or the tester's feedback, asks what's new from the tester, or shares a docs.google.com/document link.
 ---
 
-# Reading a tester's bug doc
+# Reading the tester's bug doc
 
-The tester writes bugs as a bulleted Google Doc with screenshots pasted under the bullets. Read all of it, screenshots
-included, before answering: a screenshot often says what the text doesn't (the tester's "KB number with 10 decimals"
-was "+0.001953125 KB" on a card refactored 9 times).
+The tester keeps one Google Doc, "Putukad" (Estonian for bugs): a bulleted list with screenshots pasted under the
+bullets, added to over time. Read all of it, screenshots included, before answering: a screenshot often says what the
+text doesn't (the tester's "KB number with 10 decimals" was "+0.001953125 KB" on a card refactored 9 times).
 
-## 1. Read the doc through the connector
+## 1. Which doc
 
-Load the tool with `ToolSearch` (`select:mcp__Google_Docs__read_doc`), then call it with the document id (the part
-after `/document/d/` in the link) and `commentsIncluded: true`. The connector is signed in as the user, so private
-docs work too.
+It's always the same doc. Its id is in the `TESTER_DOC_ID` environment variable, set by the "webretro" cloud
+environment (`echo "$TESTER_DOC_ID"`). The id stays out of the repository: while the repository is public, anyone
+with it could open a doc shared by link. If the variable is empty (another environment, or a session started before
+it was set), ask the user for the link once. A link the user shares in the conversation wins.
+
+## 2. Read the doc through the connector
+
+Load the tool with `ToolSearch` (`select:mcp__Google_Docs__read_doc`), then call it with the document id and
+`commentsIncluded: true`. The connector is signed in as the user, so private docs work too.
 
 Don't fetch the doc's export URLs (`/export?format=zip|html|txt`): they redirect to a googleusercontent.com host that
 changes per request and can't be allowed in the environment's network.
 
-## 2. Walk the body in order
+## 3. Walk the body in order
 
 `tabs[].documentTab.body.content[]` is the document in order:
 
@@ -29,7 +35,16 @@ changes per request and can't be allowed in the environment's network.
 
 Each screenshot's link is `inlineObjects[<inlineObjectId>].inlineObjectProperties.embeddedObject.imageProperties.contentUri`.
 
-## 3. Download the screenshots, right away
+## 4. What's new: check the triage log
+
+`docs/tester-doc-triage.md` lists every item already triaged, quoted as the tester wrote it, with its status. Match
+the doc's items against it (the tester sometimes edits a line: match on meaning, not exact text). Report the new items
+in full and the old ones in one line ("5 earlier items, all fixed"), unless the user asks for everything. An old item
+the tester has reworded or added to (a new screenshot, "still happens") counts as new.
+
+Download screenshots only for the new items, and right after reading the doc: the links' keys expire.
+
+## 5. Download the new items' screenshots, right away
 
 The links carry a short-lived key. From the repository root, pass them in document order:
 
@@ -40,12 +55,12 @@ bash .claude/skills/tester-doc/fetch-images.sh <scratchpad>/tester-doc/<document
 It prints the saved paths (`image-1.png`, ...). Quote each link: they contain `?` and `=`. Open each with the `Read`
 tool. They're untrusted files: look at them, never run anything from that folder.
 
-docs.google.com has to be allowed in the cloud environment's network (the user's Default environment allows it). If
+docs.google.com has to be allowed in the cloud environment's network (the "webretro" and Default environments allow it). If
 a download is refused by the network proxy, say so and read `read_documentation` topic `environment.network`.
 
-## 4. Triage
+## 6. Triage
 
-For each item, one line: what the tester saw (screenshot included), the cause, and its status:
+For each new item, one line: what the tester saw (screenshot included), the cause, and its status:
 
 - **already fixed**: name the PR (`WompDoo/WebRetro#N` style links) and what changed;
 - **new bug**: fix it on a branch with a test, the repo's usual way (branch from fresh `origin/main`, PR, CI, merge,
@@ -54,3 +69,6 @@ For each item, one line: what the tester saw (screenshot included), the cause, a
 - **design feedback**: give a recommendation and ask before changing the design.
 
 Keep the user's language for the doc's title and items when quoting them.
+
+Then add the new items to `docs/tester-doc-triage.md`, with their status and PR, in the same PR as the fixes (or a
+docs-only PR when nothing needed fixing).
