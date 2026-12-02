@@ -1,7 +1,25 @@
+import { isFeatureRetired, isFeatureSwitchedOff } from '../engine';
+import type { FeatureId, GameState } from '../engine';
+
 /**
  * Custom cursors, the late-90s way: the pointer over your site replaced by something worse every few levels. Five
  * tiers, each more outrageous; from the third on, a trail follows the pointer around the page.
  */
+
+const CUSTOM_CURSOR: FeatureId = 'custom-cursor';
+const NO_CURSOR_LEVEL = 0;
+
+function isCursorOnPage(state: GameState): boolean {
+  return !isFeatureRetired(state, CUSTOM_CURSOR) && !isFeatureSwitchedOff(state, CUSTOM_CURSOR);
+}
+
+/**
+ * The cursor's level while it's on the page. Retired at the relaunch into 2011, or switched off, the site gets its
+ * plain pointer back: the levels stay in the save, the glitter doesn't stay on the screen.
+ */
+export function findCursorLevelOnPage(state: GameState): number {
+  return isCursorOnPage(state) ? state.featureLevels[CUSTOM_CURSOR] : NO_CURSOR_LEVEL;
+}
 
 export type CursorTrail = 'none' | 'sparkles' | 'fire' | 'rainbow';
 

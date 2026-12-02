@@ -21,6 +21,8 @@ import {
 import type { CodeEditor } from './code-editor';
 import { escapeHtml, setHtmlIfChanged, setTextIfChanged } from './dom';
 import { elements } from './elements';
+import { createShopScroll } from './shop-scroll';
+import { findCursorLevelOnPage } from './cursors';
 import { showEnding } from './overlays';
 import { calculateBootMs, resolveTyping } from './framework-presentation';
 import { ERA_PRESENTATION } from './presentation';
@@ -304,15 +306,23 @@ function readShopView(): ShopView {
 }
 
 /** A card seen while you could buy it stops counting on its tab's badge: kept with the preferences. */
+const shopScroll = createShopScroll(store.shopTab);
 const shopSeen = createShopSeenWatcher((cardKeys) => {
   const seen = findSeenKeys(store.game, store.shopTab, cardKeys);
   const isChanged = seen.reduce((changed, key) => rememberSeenKey(store.seenShopKeys, key) || changed, false);
   if (isChanged) writePreferences();
 });
 
+/** Opening another tab puts it where you left it, not at the depth the last tab was scrolled to. */
+function restoreShopScroll(scrollTop: number | null): void {
+  if (scrollTop !== null) elements.shopBody.scrollTop = scrollTop;
+}
+
 function renderShop(): void {
+  const scrollTop = shopScroll.switchTo(store.shopTab, elements.shopBody.scrollTop);
   setHtmlIfChanged(elements.shopTabs, renderShopTabs(store.shopTab, store.game));
   elements.shopBody.innerHTML = renderShopBody(store.game, store.shopTab, readShopView());
+  restoreShopScroll(scrollTop);
   shopSeen.watch(elements.shopBody);
 }
 
@@ -421,7 +431,7 @@ export function createRenderer(editor: CodeEditor): Renderer {
     const file = resolveEditorFile(store.game, store.editorFile);
     renderWhenChanged('skills', `${store.game.eraId}|${store.game.purchasedUpgradeIds.length}|${file}|${store.game.siteName}|${store.game.isCertificateExpired}`, () => renderSkillChrome(editor, file));
     renderWhenChanged('site', calculateSiteSignature(store.game), renderSiteAndReload);
-    cursorTrail.update(store.game.featureLevels['custom-cursor'], resolveDeviceView(store.game, store.deviceView) === 'phone');
+    cursorTrail.update(findCursorLevelOnPage(store.game), resolveDeviceView(store.game, store.deviceView) === 'phone');
     renderWhenChanged('popups', calculatePopupSignature(store.game), () => syncPopups(elements.popupLayer, store.game));
     renderWhenChanged('shop', calculateShopSignature(store.game, store.shopTab, readShopView()), renderShop);
     renderWhenChanged('goal', calculateGoalSignature(store.game), () => {

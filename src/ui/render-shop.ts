@@ -154,7 +154,7 @@ export interface ShopView {
 
 /** Only from 2005, when visitors start timing the page: before that, kilobytes are nobody's business. */
 function describeAddedWeight(state: GameState, weightKb: number, suffix: string): string {
-  return ERAS_BY_ID[state.eraId].hasPageWeight && weightKb > 0 ? ` · +${weightKb} KB${suffix}` : '';
+  return ERAS_BY_ID[state.eraId].hasPageWeight && weightKb > 0 ? ` · +${formatKb(weightKb)}${suffix}` : '';
 }
 
 function renderBuildableEffect(state: GameState, featureId: FeatureId): string {
