@@ -2,7 +2,7 @@ import { DEFENSES_BY_ID } from './content/defenses';
 import { ERAS_BY_ID } from './content/eras';
 import { FRAMEWORKS_BY_ID } from './content/frameworks';
 import { SPECIALIZATIONS_BY_ID } from './content/specializations';
-import { UPGRADES_BY_ID } from './content/upgrades';
+import { isHire, UPGRADES_BY_ID } from './content/upgrades';
 import {
   calculateLoadTimeSeconds,
   calculateNetRevenuePerSecond,
@@ -147,10 +147,6 @@ const withFramework =
 function countHosting(state: GameState, prefix: string): number {
   const id = getHostingTier(state).id;
   return id.startsWith(prefix) ? Number(id.slice(prefix.length)) : 0;
-}
-
-function isHire(upgradeId: UpgradeId): boolean {
-  return UPGRADES_BY_ID[upgradeId].effects.some((effect) => effect.kind === 'auto-keystrokes');
 }
 
 function describeFirst<T>(items: readonly T[], describe: (item: T) => string): string | null {

@@ -58,6 +58,9 @@
 .info-tip-line { display: block; }
 .info-tip-line + .info-tip-line { margin-top: 6px; }
 .shop-note { margin: -6px 0 0; padding: 0 14px 12px; font-size: 12.5px; color: var(--ink-soft); }
+.buy-all { padding: 0 14px 10px; }
+.buy-all-button { width: 100%; padding: 6px 10px; font: 700 12.5px/1.3 var(--font-body); }
+.buy-all-note { margin: 4px 0 0; font-size: 12px; color: var(--ink-soft); }
 .visited-link { color: var(--visited); text-decoration: underline; font-size: 13px; }
 .visited-link:hover { color: var(--link); }
 .visited-item { color: var(--ink-soft); font-size: 13px; }

@@ -8,10 +8,19 @@ import type { FeatureId, GameState, InfectionKind } from './types';
  * catching fire breaks the news. Pure: state in, state out.
  */
 
-/** A level for a feature still on the page: a retired one gains nothing. */
+type LevelsByFeature = Readonly<Record<FeatureId, number>>;
+
+function withMoreLevels(levels: LevelsByFeature, featureId: FeatureId, count: number): LevelsByFeature {
+  return { ...levels, [featureId]: levels[featureId] + count };
+}
+
+/**
+ * Free levels for a feature still on the page: a retired one gains nothing. They count as free, so the feature's
+ * price doesn't climb with levels you never paid for, and a sunset doesn't pay out for them.
+ */
 export function addFeatureLevels(state: GameState, featureId: FeatureId, levels: number): GameState {
   if (!isFeatureOnPage(state, featureId)) return state;
-  return { ...state, featureLevels: { ...state.featureLevels, [featureId]: state.featureLevels[featureId] + levels } };
+  return { ...state, featureLevels: withMoreLevels(state.featureLevels, featureId, levels), freeLevels: withMoreLevels(state.freeLevels, featureId, levels) };
 }
 
 /** Typing publishes: every so many of your keystrokes, a feature gains a level. Called after each keystroke counts. */

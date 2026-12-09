@@ -103,3 +103,8 @@ export function findFrameworkPickedBy(upgradeId: UpgradeId): FrameworkId | null 
 export function findFrameworkRenderedBy(upgradeId: UpgradeId): FrameworkId | null {
   return FRAMEWORK_IDS.find((frameworkId) => FRAMEWORKS_BY_ID[frameworkId].ssrSkillId === upgradeId) ?? null;
 }
+
+/** A framework's own skills: the framework is a choice for the run, never a perk or something bought in passing. */
+export function isFrameworkSkill(upgradeId: UpgradeId): boolean {
+  return findFrameworkPickedBy(upgradeId) !== null || findFrameworkRenderedBy(upgradeId) !== null;
+}

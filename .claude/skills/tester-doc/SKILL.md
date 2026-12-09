@@ -18,8 +18,14 @@ it was set), ask the user for the link once. A link the user shares in the conve
 
 ## 2. Read the doc through the connector
 
-Load the tool with `ToolSearch` (`select:mcp__Google_Docs__read_doc`), then call it with the document id and
-`commentsIncluded: true`. The connector is signed in as the user, so private docs work too.
+Load the tool with `ToolSearch`, then call it with the document id and `commentsIncluded: true`. The connector is
+signed in as the user, so private docs work too.
+
+The connector's tools aren't named the same in every session: in one started by hand they're
+`mcp__Google_Docs__read_doc` and `mcp__Google_Docs__update_doc`, in a session a scheduled task wakes they can be named
+after the connector's id (`mcp__9a9d9014-…__read_doc`). Search by keyword, not by exact name: `ToolSearch` with
+`+read_doc` (and `+update_doc` in step 7), and use the one whose description says it reads a Google Doc. If neither
+search finds anything, the connector isn't attached to this session: say so, don't fall back to the export URLs.
 
 Don't fetch the doc's export URLs (`/export?format=zip|html|txt`): they redirect to a googleusercontent.com host that
 changes per request and can't be allowed in the environment's network.
@@ -68,6 +74,17 @@ For each new item, one line: what the tester saw (screenshot included), the caus
 - **question**: answer it, and if the game should have answered it itself, make it say so (a tip, a status line);
 - **design feedback**: give a recommendation and ask before changing the design.
 
+Before writing any fix, check that this session can push, from the repository root:
+
+```bash
+git push --dry-run origin HEAD:refs/heads/push-access-check
+```
+
+It creates nothing. If the proxy refuses it (403, "not in this session's authorized repository set"), the
+repository can be read but isn't attached to this session. A scheduled run gets only the repositories selected on the
+scheduled task itself, not the environment's list. Don't write fixes that can't be pushed: they're lost with the
+session. Triage only, give each bug's cause and fix in the report, and say first that the repository needs attaching.
+
 Keep the user's language for the doc's title and items when quoting them.
 
 Then add the new items to `docs/tester-doc-triage.md`, with their status and PR, in the same PR as the fixes (or a
@@ -76,7 +93,7 @@ docs-only PR when nothing needed fixing).
 ## 7. Mark them fixed in the doc
 
 Once the fixes are merged and the artifact republished, mark each fixed item in the doc so the tester can re-check it
-(`select:mcp__Google_Docs__update_doc`). Never change the tester's own words; add a note at the end of the item's line:
+(`ToolSearch` with `+update_doc`, as in step 2). Never change the tester's own words; add a note at the end of the item's line:
 
 - read the doc again first, and pass its `revisionId` as `writeControl.requiredRevisionId`, so nothing is written if
   the tester edited it in between (read again and redo the indexes then);

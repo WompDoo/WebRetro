@@ -87,6 +87,7 @@ export function createInitialGameState(randomSeed: number): GameState {
     switchedOffFeatureIds: [],
     refactorCounts: EMPTY_FEATURE_LEVELS,
     sunsetCounts: EMPTY_FEATURE_LEVELS,
+    freeLevels: EMPTY_FEATURE_LEVELS,
     redirects: { perSecond: 0, remainingMs: 0 },
     ownedDefenseIds: [],
     enabledDefenseIds: [],

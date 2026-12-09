@@ -3,7 +3,7 @@ import {
   calculateSpecializationProgress,
   canChooseSpecialization,
   ERAS_BY_ID,
-  FEATURES_BY_ID,
+  getFeatureDisplayName,
   findSpecializationOfEra,
   getEraIndex,
   isSpecializationInView,
@@ -150,9 +150,9 @@ function joinWithOr(names: readonly string[]): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
 }
 
-function listLeanFeatureNames(hidden: readonly SpecializationId[]): string {
+function listLeanFeatureNames(hidden: readonly SpecializationId[], eraId: EraId): string {
   const features = [...new Set(hidden.map(findFirstStepFeature).filter((featureId): featureId is FeatureId => featureId !== null))];
-  return joinWithOr(features.map((featureId) => FEATURES_BY_ID[featureId].name));
+  return joinWithOr(features.map((featureId) => getFeatureDisplayName(featureId, eraId)));
 }
 
 function describeHiddenCount(count: number, isOnlyOnes: boolean): string {
@@ -166,16 +166,16 @@ function describeHiddenCount(count: number, isOnlyOnes: boolean): string {
  */
 function renderHiddenHint(state: GameState, foundIds: readonly SpecializationId[], isNothingInView: boolean): string {
   const hidden = listHidden(state, foundIds);
-  return hidden.length === 0 ? renderNoHint(isNothingInView) : renderHint(hidden, isNothingInView);
+  return hidden.length === 0 ? renderNoHint(isNothingInView) : renderHint(hidden, isNothingInView, state.eraId);
 }
 
 function renderNoHint(isNothingInView: boolean): string {
   return isNothingInView ? NOTHING_IN_VIEW : '';
 }
 
-function renderHint(hidden: readonly SpecializationId[], isNothingInView: boolean): string {
+function renderHint(hidden: readonly SpecializationId[], isNothingInView: boolean, eraId: EraId): string {
   const opening = isNothingInView ? 'Nothing in view yet. ' : '';
-  return `<p class="spec-hidden-hint">${opening}${describeHiddenCount(hidden.length, isNothingInView)} possible for your site this era, out of view until you’re half way there. Put more of what you build into ${escapeHtml(listLeanFeatureNames(hidden))} to find out.</p>`;
+  return `<p class="spec-hidden-hint">${opening}${describeHiddenCount(hidden.length, isNothingInView)} possible for your site this era, out of view until you’re half way there. Put more of what you build into ${escapeHtml(listLeanFeatureNames(hidden, eraId))} to find out.</p>`;
 }
 
 const NOTHING_IN_VIEW = '<p class="spec-era-note">Nothing in view yet. Lean on one thing, and see what your site starts to become.</p>';
@@ -221,10 +221,10 @@ function describeAdLimit(count: number): string {
 }
 
 /** Its sacrifice, kept: a feature switched off for good, or few ads. */
-function describeRestriction(specializationId: SpecializationId): string {
+function describeRestriction(specializationId: SpecializationId, eraId: EraId): string {
   const { restriction } = SPECIALIZATIONS_BY_ID[specializationId];
   if (restriction === null) return '';
-  return restriction.kind === 'max-ads' ? describeAdLimit(restriction.count) : `${escapeHtml(FEATURES_BY_ID[restriction.featureId].name)} stays switched off, for good.`;
+  return restriction.kind === 'max-ads' ? describeAdLimit(restriction.count) : `${escapeHtml(getFeatureDisplayName(restriction.featureId, eraId))} stays switched off, for good.`;
 }
 
 function renderCloses(state: GameState, specializationId: SpecializationId): string {
@@ -232,7 +232,7 @@ function renderCloses(state: GameState, specializationId: SpecializationId): str
   const outOfReach = listOutOfReach(state, specializationId);
   const lines = [
     `No other ${eraLabel(definition.eraId)} specialization this run.`,
-    describeRestriction(specializationId),
+    describeRestriction(specializationId, state.eraId),
     outOfReach.length === 0 ? '' : `Out of reach later: ${listNames(outOfReach)}.`,
   ].filter((line) => line !== '');
   return `<ul class="spec-choice-list">${lines.map((line) => `<li>${line}</li>`).join('')}</ul>`;
@@ -257,16 +257,16 @@ function renderAlternatives(state: GameState, specializationId: SpecializationId
 function describeFocus(state: GameState, specializationId: SpecializationId): string {
   const eraId = ERAS_BY_ID[state.eraId].baseEraId;
   const plan = isSpecializedEra(eraId) ? SPECIALIZATIONS_BY_ID[specializationId].eras[eraId] : undefined;
-  return plan === undefined ? '' : `<li>This era’s checklist asks for ${escapeHtml(FEATURES_BY_ID[plan.focus].name)} level ${plan.level} instead.</li>`;
+  return plan === undefined ? '' : `<li>This era’s checklist asks for ${escapeHtml(getFeatureDisplayName(plan.focus, state.eraId))} level ${plan.level} instead.</li>`;
 }
 
 /** Asks before it's for good: what it does, what it closes, what it opens, and what else is possible this era. */
 /** What only this kind of site gets: its own skill, feature and upgrades, which stay once it's chosen. */
-function describeOwnItems(specializationId: SpecializationId): string {
+function describeOwnItems(specializationId: SpecializationId, eraId: EraId): string {
   if (specializationId === 'homepage') return '';
   const items = SPECIALIZATION_ITEMS[specializationId];
   const upgrades = items.upgrades.map((upgradeId) => UPGRADES_BY_ID[upgradeId].name).join(' and ');
-  return `<li>Only for sites like this: learn ${escapeHtml(UPGRADES_BY_ID[items.learn].name.replace(/^Learn /, ''))}, build ${escapeHtml(FEATURES_BY_ID[items.build].name)}, and get ${escapeHtml(upgrades)}.</li>`;
+  return `<li>Only for sites like this: learn ${escapeHtml(UPGRADES_BY_ID[items.learn].name.replace(/^Learn /, ''))}, build ${escapeHtml(getFeatureDisplayName(items.build, eraId))}, and get ${escapeHtml(upgrades)}.</li>`;
 }
 
 export function renderSpecializationChoiceScreen(state: GameState, specializationId: SpecializationId): string {
@@ -274,7 +274,7 @@ export function renderSpecializationChoiceScreen(state: GameState, specializatio
   return `<h2 id="spec-choice-heading"><span aria-hidden="true">${definition.icon}</span> Become ${escapeHtml(describeArticle(specializationId))}?</h2>
     <p>${escapeHtml(definition.pitch)}</p>
     <h3 class="spec-choice-heading">What it does</h3>
-    <ul class="spec-choice-list"><li>${escapeHtml(definition.money)}</li>${describeFocus(state, specializationId)}${describeOwnItems(specializationId)}<li>It takes effect at once, costs nothing, and lasts the rest of the run.</li></ul>
+    <ul class="spec-choice-list"><li>${escapeHtml(definition.money)}</li>${describeFocus(state, specializationId)}${describeOwnItems(specializationId, state.eraId)}<li>It takes effect at once, costs nothing, and lasts the rest of the run.</li></ul>
     <h3 class="spec-choice-heading">What it closes</h3>
     ${renderCloses(state, specializationId)}
     <h3 class="spec-choice-heading">What it opens later</h3>

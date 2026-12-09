@@ -98,6 +98,8 @@ interface StoredPreferences {
   readonly isScrollJackingOn: boolean;
   /** Shop cards seen while affordable. Older preferences have none. */
   readonly seenShopKeys?: readonly string[];
+  /** Keep the screen awake. Older preferences have none: off. */
+  readonly isScreenKeptAwake?: boolean;
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -134,11 +136,12 @@ export function restorePreferences(): void {
   if (stored === null) return;
   store.isScrollJackingOn = stored.isScrollJackingOn;
   store.seenShopKeys = readSeenShopKeys(stored);
+  store.screenAwake = stored.isScreenKeptAwake === true ? 'on' : 'off';
 }
 
 export function writePreferences(): void {
   try {
-    const preferences: StoredPreferences = { isScrollJackingOn: store.isScrollJackingOn, seenShopKeys: [...store.seenShopKeys] };
+    const preferences: StoredPreferences = { isScrollJackingOn: store.isScrollJackingOn, seenShopKeys: [...store.seenShopKeys], isScreenKeptAwake: store.screenAwake === 'on' };
     window.localStorage.setItem(storageKey(PREFERENCES_STORAGE_KEY), JSON.stringify(preferences));
   } catch {
     // Storage can be blocked (private windows, previews). The switch still works until the page closes.

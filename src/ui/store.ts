@@ -5,6 +5,7 @@ import type { PlaytestSpeed } from './playtest';
 import type { ShopTab } from './render-shop';
 import { captureSiteSeen, countNewOnSite } from './site-news';
 import type { SiteSeen } from './site-news';
+import type { ScreenAwakeChoice } from './wake-lock';
 
 export interface NewsItem {
   readonly id: number;
@@ -35,6 +36,8 @@ interface UiStore {
   isScrollJackingOn: boolean;
   /** Shop cards seen while affordable: the tab badges stop counting them. Kept with the preferences. */
   seenShopKeys: Set<string>;
+  /** Keep the screen awake (wake-lock.ts): kept with the preferences, as on or off. */
+  screenAwake: ScreenAwakeChoice;
   news: readonly NewsItem[];
   newsCounter: number;
   /** The newest news item seen on the phone's Inbox tab; anything newer counts as unread. */
@@ -71,6 +74,7 @@ export const store: UiStore = {
   isGoalOpen: false,
   isScrollJackingOn: true,
   seenShopKeys: new Set(),
+  screenAwake: 'off',
   news: [],
   newsCounter: 0,
   lastSeenNewsId: 0,
