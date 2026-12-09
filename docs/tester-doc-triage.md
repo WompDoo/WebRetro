@@ -9,6 +9,8 @@ id is in the "webretro" cloud environment.
 
 2026-12-09: the daily check read the next five and fixed two, but couldn't push: the scheduled task had no repository
 attached. They were fixed in WompDoo/WebRetro#109 instead, and the skill now checks push access before writing fixes.
+The daily check now wakes one standing session that has the repository attached, and finds the Docs connector by
+keyword. The five items were marked in the doc once #109 was live (v88).
 
 | Read | Item (the tester's words) | Screenshot | Status |
 |---|---|---|---|
