@@ -1,4 +1,4 @@
-import { findFrameworkPickedBy, findFrameworkRenderedBy } from './content/frameworks';
+import { isFrameworkSkill } from './content/frameworks';
 import { UPGRADES_BY_ID } from './content/upgrades';
 import { getAvailableSkillIds } from './economy';
 import type { GameState, HazardKind, UpgradeId } from './types';
@@ -12,11 +12,6 @@ import type { GameState, HazardKind, UpgradeId } from './types';
 const EARLY_WARNING_MS = 2 * 60_000;
 /** Each level of Old savings: what a new site starts with. */
 export const OLD_SAVINGS_PER_LEVEL = 1_000;
-
-/** The framework is a choice, never a perk. */
-function isFrameworkSkill(upgradeId: UpgradeId): boolean {
-  return findFrameworkPickedBy(upgradeId) !== null || findFrameworkRenderedBy(upgradeId) !== null;
-}
 
 /** This era's cheapest skill not yet known: the one every player learns first anyway. */
 function findCheapestEraSkill(state: GameState): UpgradeId | null {

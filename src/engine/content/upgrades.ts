@@ -1681,6 +1681,11 @@ export const UPGRADES_BY_ID: Readonly<Record<UpgradeId, UpgradeDefinition>> = {
   ...SPECIALIZATION_UPGRADES,
 };
 
+/** Someone hired to type for you: what the Do it yourself goal asks you to go without. */
+export function isHire(upgradeId: UpgradeId): boolean {
+  return UPGRADES_BY_ID[upgradeId].effects.some((effect) => effect.kind === 'auto-keystrokes');
+}
+
 /**
  * Boosts that go out of fashion like features do: at that era's relaunch they stop working and leave the page.
  * Google started demoting pages behind app-install banners in 2017. The web-history tricks each lasted one era:

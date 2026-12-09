@@ -668,6 +668,12 @@ export interface GameState {
   readonly refactorCounts: Readonly<Record<FeatureId, number>>;
   /** How many levels of each feature have been sunset: a feature worked on once keeps its tools on its card. */
   readonly sunsetCounts: Readonly<Record<FeatureId, number>>;
+  /**
+   * Of each feature's levels, the ones it gained by itself: users uploading, volunteers moderating, typing publishing.
+   * They're on the page like any other, but its price counts only the ones you built, and a sunset takes them first,
+   * for nothing back (feature-weight.ts).
+   */
+  readonly freeLevels: Readonly<Record<FeatureId, number>>;
   /** What the last relaunch's retired features still pay, and for how long (relaunch-money.ts). */
   readonly redirects: Redirects;
   readonly ownedDefenseIds: readonly DefenseId[];

@@ -1123,8 +1123,18 @@ export const calculateEconomySnapshot = memoizeByState((state: GameState): Econo
   };
 });
 
+const NO_LEVELS = 0;
+
+/**
+ * The levels you paid for: the ones a feature gained by itself don't raise what the next one costs. Never below none,
+ * even after the playtest tools set a level under what it was given.
+ */
+export function countBuiltLevels(state: GameState, featureId: FeatureId): number {
+  return Math.max(NO_LEVELS, state.featureLevels[featureId] - state.freeLevels[featureId]);
+}
+
 export function calculateNextFeatureCost(state: GameState, featureId: FeatureId): number {
-  return calculateFeatureLevelCost(state, featureId, state.featureLevels[featureId]);
+  return calculateFeatureLevelCost(state, featureId, countBuiltLevels(state, featureId));
 }
 
 /** A level's price, less the Templates perk: you've built one of these before. */
@@ -1134,7 +1144,7 @@ function calculateFeatureLevelCost(state: GameState, featureId: FeatureId, level
 
 /** The next `count` levels bought together: each costs what it would cost bought one at a time. */
 export function calculateFeatureLevelsCost(state: GameState, featureId: FeatureId, count: number): number {
-  const level = state.featureLevels[featureId];
+  const level = countBuiltLevels(state, featureId);
   return Array.from({ length: count }, (_, offset) => calculateFeatureLevelCost(state, featureId, level + offset)).reduce((total, cost) => total + cost, 0);
 }
 

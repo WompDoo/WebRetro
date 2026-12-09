@@ -117,17 +117,31 @@ export function calculateRefactorNetVisitors(state: GameState, featureId: Featur
 
 // ---------- Sunset a level ----------
 
-function withoutLastLevel(state: GameState, featureId: FeatureId): GameState {
+function withoutBuiltLevel(state: GameState, featureId: FeatureId): GameState {
   return { ...state, featureLevels: { ...state.featureLevels, [featureId]: state.featureLevels[featureId] - 1 } };
+}
+
+/** Does a level it gained by itself go next? */
+export function isNextSunsetFree(state: GameState, featureId: FeatureId): boolean {
+  return state.freeLevels[featureId] > 0;
+}
+
+function withoutFreeLevel(state: GameState, featureId: FeatureId): GameState {
+  return { ...withoutBuiltLevel(state, featureId), freeLevels: { ...state.freeLevels, [featureId]: state.freeLevels[featureId] - 1 } };
+}
+
+/** A level it gained by itself goes first: it cost you nothing, so the ones you paid for stay. */
+function withoutLastLevel(state: GameState, featureId: FeatureId): GameState {
+  return isNextSunsetFree(state, featureId) ? withoutFreeLevel(state, featureId) : withoutBuiltLevel(state, featureId);
 }
 
 function countSunset(state: GameState, featureId: FeatureId): GameState {
   return { ...state, sunsetCounts: { ...state.sunsetCounts, [featureId]: state.sunsetCounts[featureId] + 1 } };
 }
 
-/** Half of what the level would cost to build again. */
+/** Half of what the level would cost to build again; nothing for one it gained by itself, which never cost you. */
 export function calculateSunsetTradeIn(state: GameState, featureId: FeatureId): number {
-  return calculateNextFeatureCost(withoutLastLevel(state, featureId), featureId) * SUNSET_TRADE_IN_SHARE;
+  return isNextSunsetFree(state, featureId) ? 0 : calculateNextFeatureCost(withoutBuiltLevel(state, featureId), featureId) * SUNSET_TRADE_IN_SHARE;
 }
 
 export function canSunsetLevel(state: GameState, featureId: FeatureId): boolean {

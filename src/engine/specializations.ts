@@ -1,7 +1,7 @@
 import { CONSENT_BANNERS_BY_ID } from './content/consent-banners';
 import { ERA_IDS } from './content/era-ids';
 import { ERAS_BY_ID } from './content/eras';
-import { FEATURES_BY_ID } from './content/features';
+import { getFeatureDisplayName } from './content/features';
 import { SPECIALIZATION_IDS, SPECIALIZATIONS_BY_ID, SPECIALIZED_ERA_IDS } from './content/specializations';
 import type { EraStatId, SpecializationCondition, SpecializationDefinition, SpecializationEraPlan } from './content/specializations';
 import { UPGRADES_BY_ID } from './content/upgrades';
@@ -88,7 +88,7 @@ function isGivenUp(state: GameState, featureId: FeatureId): boolean {
 }
 
 function describeSwitchedOff(state: GameState, featureId: FeatureId): string {
-  return `${FEATURES_BY_ID[featureId].name} ${isFeatureRetired(state, featureId) ? 'retired' : 'switched off'}`;
+  return `${getFeatureDisplayName(featureId, state.eraId)} ${isFeatureRetired(state, featureId) ? 'retired' : 'switched off'}`;
 }
 
 function flag(condition: SpecializationCondition, label: string, isMet: boolean): ConditionProgress {
@@ -129,10 +129,10 @@ function hasNeverRunAnAd(state: GameState): boolean {
 type Measures = { readonly [K in SpecializationCondition['kind']]: (state: GameState, condition: Extract<SpecializationCondition, { kind: K }>) => ConditionProgress };
 
 const MEASURES: Measures = {
-  'feature-level': (state, condition) => progress(condition, FEATURES_BY_ID[condition.featureId].name, 'level', state.featureLevels[condition.featureId], condition.level),
+  'feature-level': (state, condition) => progress(condition, getFeatureDisplayName(condition.featureId, state.eraId), 'level', state.featureLevels[condition.featureId], condition.level),
   skill: (state, condition) => flag(condition, UPGRADES_BY_ID[condition.upgradeId].name, state.purchasedUpgradeIds.includes(condition.upgradeId)),
   'spending-share': (state, condition) =>
-    progress(condition, `${Math.round(condition.share * 100)}% of what you build this era into ${FEATURES_BY_ID[condition.featureId].name}`, 'share', calculateSpendingShare(state, condition.featureId), condition.share),
+    progress(condition, `${Math.round(condition.share * 100)}% of what you build this era into ${getFeatureDisplayName(condition.featureId, state.eraId)}`, 'share', calculateSpendingShare(state, condition.featureId), condition.share),
   'switched-off': (state, condition) => flag(condition, describeSwitchedOff(state, condition.featureId), isGivenUp(state, condition.featureId)),
   'max-ads': (state, condition) => measureAds(state, condition, condition.count),
   'never-an-ad': (state, condition) => flag(condition, 'Never an ad, all run', hasNeverRunAnAd(state)),
@@ -289,19 +289,19 @@ export function listSpecializationEffects(state: GameState): readonly UpgradeEff
   return plan === null ? [] : [...plan.effects, ...older];
 }
 
-function withFocus(requirement: EraGateRequirement, plan: SpecializationEraPlan): EraGateRequirement {
-  return { ...requirement, featureId: plan.focus, target: plan.level, label: `${FEATURES_BY_ID[plan.focus].name} level ${plan.level}` };
+function withFocus(requirement: EraGateRequirement, plan: SpecializationEraPlan, eraId: EraId): EraGateRequirement {
+  return { ...requirement, featureId: plan.focus, target: plan.level, label: `${getFeatureDisplayName(plan.focus, eraId)} level ${plan.level}` };
 }
 
-function focusRequirement(requirement: EraGateRequirement, plan: SpecializationEraPlan): EraGateRequirement {
-  return requirement.kind === 'feature-level' ? withFocus(requirement, plan) : requirement;
+function focusRequirement(requirement: EraGateRequirement, plan: SpecializationEraPlan, eraId: EraId): EraGateRequirement {
+  return requirement.kind === 'feature-level' ? withFocus(requirement, plan, eraId) : requirement;
 }
 
 /** The era's checklist, with its feature item swapped for the newest specialization's focus. A homepage keeps the era's own. */
 export function listGateRequirements(state: GameState): readonly EraGateRequirement[] {
   const requirements = ERAS_BY_ID[state.eraId].gateRequirements;
   const plan = findSpecializationPlan(state);
-  return plan === null ? requirements : requirements.map((requirement) => focusRequirement(requirement, plan));
+  return plan === null ? requirements : requirements.map((requirement) => focusRequirement(requirement, plan, state.eraId));
 }
 
 // ---------- Lasting restrictions ----------

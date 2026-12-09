@@ -15,6 +15,7 @@ const context = (overrides: Partial<OptionsContext> = {}): OptionsContext => ({
   state: at2005(),
   legacy: legacyWith(12, ['hello-world', 'on-fire']),
   isPlaytestEnabled: false,
+  screenAwake: 'off',
   ...overrides,
 });
 

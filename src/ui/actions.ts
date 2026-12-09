@@ -1,5 +1,7 @@
 import {
   advanceEra,
+  BUY_ALL_KINDS,
+  buyAllAffordable,
   chooseSiteColors,
   isSiteBackground,
   chooseSpecialization,
@@ -36,7 +38,7 @@ import {
   findChosenFramework,
   EMPTY_LEGACY,
 } from '../engine';
-import type { ConsentBanner, DefenseId, EraId, FeatureId, FrameworkId, PerkId, SpecializationId, UpgradeId } from '../engine';
+import type { BuyAllKind, ConsentBanner, DefenseId, EraId, FeatureId, FrameworkId, PerkId, SpecializationId, UpgradeId } from '../engine';
 import { DEVICE_VIEWS } from './browser-chrome';
 import type { DeviceView } from './browser-chrome';
 import type { KeystrokeFeedback } from './code-editor';
@@ -50,7 +52,7 @@ import { BUY_AMOUNTS, SHOP_TABS } from './render-shop';
 import type { BuyAmount, ShopTab } from './render-shop';
 import { createPlaytestHandlers, setPlaytestEnabled } from './playtest-actions';
 import { renderOptions } from './render-options';
-import type { OptionsView } from './render-options';
+import type { OptionsContext, OptionsView } from './render-options';
 import { renderAchievementsPage, renderBadgeDetail } from './render-achievements';
 import { renderSpecializationChoiceScreen } from './render-specializations';
 import { findPickerColors } from './render-site-colors';
@@ -64,6 +66,8 @@ import type { MinigameModal } from './minigames/minigame-modal';
 import { applyStep, MOBILE_TABS, pushMessage, startNewGame, store, updateGame } from './store';
 import type { MobileTab } from './store';
 import { addKeystrokePay } from './typing-income';
+import { describeScreenAwakeSetting, findWakeLockRequester, flipScreenAwake } from './wake-lock';
+import type { ScreenWakeLock } from './wake-lock';
 
 type ActionHandler = (target: HTMLElement) => void;
 
@@ -71,6 +75,7 @@ export interface ActionDependencies {
   readonly minigame: MinigameModal;
   readonly renderer: Renderer;
   readonly intro: Intro;
+  readonly wakeLock: ScreenWakeLock;
 }
 
 const WIPE_SWAP_DELAY_MS = 700;
@@ -110,6 +115,10 @@ function isEraId(value: string): value is EraId {
 
 function isPerkId(value: string): value is PerkId {
   return (PERK_IDS as readonly string[]).includes(value);
+}
+
+function isBuyAllKind(value: string): value is BuyAllKind {
+  return (BUY_ALL_KINDS as readonly string[]).includes(value);
 }
 
 function isShopTab(value: string): value is ShopTab {
@@ -224,10 +233,38 @@ export function showAchievementsButton(): void {
   elements.achievementsButton.hidden = store.legacy.achievementIds.length === 0;
 }
 
+function describeOptionsContext(): OptionsContext {
+  const screenAwake = describeScreenAwakeSetting(findWakeLockRequester() !== null, store.screenAwake);
+  return { state: store.game, legacy: store.legacy, isPlaytestEnabled: store.isPlaytestEnabled, screenAwake };
+}
+
 function showOptions(view: OptionsView): void {
-  const context = { state: store.game, legacy: store.legacy, isPlaytestEnabled: store.isPlaytestEnabled };
-  elements.optionsCard.innerHTML = renderOptions(context, view);
+  elements.optionsCard.innerHTML = renderOptions(describeOptionsContext(), view);
   showOverlay(elements.optionsOverlay);
+}
+
+const SCREEN_AWAKE_SWITCH = '[data-action="toggle-screen-awake"]';
+const SCREEN_AWAKE_REFUSED = 'Your browser wouldn’t keep the screen awake, so that setting is off again. Browsers can say no to a page shown inside another site, or to save battery.';
+
+/** Redrawn where it stands, focus still on the switch, rather than reopened at the top. */
+function redrawOptionsAtSwitch(): void {
+  elements.optionsCard.innerHTML = renderOptions(describeOptionsContext(), 'menu');
+  elements.optionsCard.querySelector<HTMLElement>(SCREEN_AWAKE_SWITCH)?.focus();
+}
+
+function toggleScreenAwake(wakeLock: ScreenWakeLock): void {
+  store.screenAwake = flipScreenAwake(store.screenAwake);
+  writePreferences();
+  wakeLock.setWanted(store.screenAwake === 'on');
+  redrawOptionsAtSwitch();
+}
+
+/** The browser said no: the switch goes back off, saved, the news says why, and an open Options window shows it. */
+export function turnScreenAwakeBackOff(): void {
+  store.screenAwake = 'refused';
+  writePreferences();
+  pushMessage(SCREEN_AWAKE_REFUSED);
+  if (!elements.optionsOverlay.hidden) redrawOptionsAtSwitch();
 }
 
 /**
@@ -274,13 +311,14 @@ function showAchievementDetail(id: string): void {
   if (detail !== null) detail.innerHTML = renderBadgeDetail(store.game, store.legacy, id);
 }
 
-export function createActionHandlers({ minigame, renderer, intro }: ActionDependencies): Readonly<Record<string, ActionHandler>> {
+export function createActionHandlers({ minigame, renderer, intro, wakeLock }: ActionDependencies): Readonly<Record<string, ActionHandler>> {
   return {
     'buy-feature': (target) => {
       const id = readId(target);
       if (isFeatureId(id)) updateGame((state) => buyFeatureLevels(state, id, readBuyAmount(target)));
     },
     'buy-upgrade': withId(isUpgradeId, buyUpgradeAndAnnounce),
+    'buy-all': withId(isBuyAllKind, (kind) => updateGame((state) => buyAllAffordable(state, kind))),
     'buy-defense': withId(isDefenseId, (id) => updateGame((state) => buyDefense(state, id))),
     'toggle-defense': withId(isDefenseId, (id) => updateGame((state) => toggleDefense(state, id))),
     'toggle-feature': withId(isFeatureId, (id) => updateGame((state) => toggleFeature(state, id))),
@@ -360,6 +398,7 @@ export function createActionHandlers({ minigame, renderer, intro }: ActionDepend
     'ask-delete-data': () => showOptions('confirm-delete'),
     'cancel-delete-data': () => showOptions('menu'),
     'confirm-delete-data': () => deleteAllData(renderer, intro),
+    'toggle-screen-awake': () => toggleScreenAwake(wakeLock),
     'options-playtest-off': () => {
       setPlaytestEnabled(false);
       showOptions('menu');

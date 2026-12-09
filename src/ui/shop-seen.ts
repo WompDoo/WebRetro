@@ -10,8 +10,8 @@
 
 /** Most of the card on screen counts as seen. */
 const SEEN_SHARE = 0.6;
-/** Every shop card's buy button but the bulk ones, the Specialize tab's Choose buttons, and its cards. */
-const WATCHED = 'button[data-cost]:not([data-bulk]), [data-action="open-specialization"], .spec-card[data-specialization]';
+/** Every shop card's buy button but the bulk ones and Buy all, the Specialize tab's Choose buttons, and its cards. */
+const WATCHED = 'button[data-cost]:not([data-bulk]):not([data-buy-all]), [data-action="open-specialization"], .spec-card[data-specialization]';
 /** Between a card's key and which one of it this is: the level, the banner count. */
 const INSTANCE_MARK = '#';
 

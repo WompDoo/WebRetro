@@ -2,6 +2,7 @@ import { areBacklinksKnown, calculateBacklinksEarned } from '../engine';
 import type { GameState, LegacyState } from '../engine';
 import { pluralizeBacklinks } from './ending';
 import { renderSupportLink } from './support-link';
+import type { ScreenAwakeSetting } from './wake-lock';
 
 /**
  * The options window: the game's settings in one place. Start over (a new site, the legacy kept), the playtest tools
@@ -16,6 +17,7 @@ export interface OptionsContext {
   readonly state: GameState;
   readonly legacy: LegacyState;
   readonly isPlaytestEnabled: boolean;
+  readonly screenAwake: ScreenAwakeSetting;
 }
 
 function renderRow(title: string, text: string, action: string): string {
@@ -36,6 +38,20 @@ function renderPlaytestRow(context: OptionsContext): string {
     '<button type="button" class="ghost-button" data-action="options-playtest-off">Turn off</button>',
   );
 }
+
+const SCREEN_AWAKE_TITLE = 'Keep the screen awake';
+
+function renderScreenAwakeSwitch(label: string): string {
+  return `<button type="button" class="ghost-button" data-action="toggle-screen-awake">${label}</button>`;
+}
+
+/** For a game left running in front of you. Not offered where the browser can't do it. */
+const SCREEN_AWAKE_ROWS: Readonly<Record<ScreenAwakeSetting, string>> = {
+  on: renderRow(SCREEN_AWAKE_TITLE, 'On: while this page is open and in view, your screen won’t dim or lock. It costs battery.', renderScreenAwakeSwitch('Turn off')),
+  off: renderRow(SCREEN_AWAKE_TITLE, 'Off: your screen dims and locks as usual. Time away still counts when you’re back.', renderScreenAwakeSwitch('Turn on')),
+  refused: renderRow(SCREEN_AWAKE_TITLE, 'Your browser said no, so it’s off. Browsers can, to a page shown inside another site or to save battery.', renderScreenAwakeSwitch('Try again')),
+  unsupported: '',
+};
 
 function pluralizeAchievements(count: number): string {
   return count === 1 ? '1 achievement' : `${count} achievements`;
@@ -75,5 +91,5 @@ export function renderOptions(context: OptionsContext, view: OptionsView): strin
   const startOver = renderRow('Start over', describeWhatStays(context), '<button type="button" class="ghost-button" data-action="open-reset">Start over…</button>');
   const support = renderRow('Support the game', SUPPORT_TEXT, renderSupportLink('☕ Ko-fi', 'ghost-button support-link'));
   return `<header class="options-head"><h2 id="options-heading">Options</h2><button type="button" class="ghost-button" data-action="close-options">Close</button></header>
-    ${startOver}${support}${renderPlaytestRow(context)}${DELETE_ROWS[view](context)}`;
+    ${startOver}${SCREEN_AWAKE_ROWS[context.screenAwake]}${support}${renderPlaytestRow(context)}${DELETE_ROWS[view](context)}`;
 }

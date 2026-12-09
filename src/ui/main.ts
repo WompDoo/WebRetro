@@ -4,7 +4,7 @@ import { createAchievementToaster } from './achievement-toast';
 import { attachBadgeTooltip } from './badge-tooltip';
 import { attachInfoTips } from './info-tip';
 import { greetInConsole, watchForDevTools } from './dev-tools-watch';
-import { createActionHandlers, createClickHandler, createKeydownHandler, showAchievementsButton, writeCodeKeystroke } from './actions';
+import { createActionHandlers, createClickHandler, createKeydownHandler, showAchievementsButton, turnScreenAwakeBackOff, writeCodeKeystroke } from './actions';
 import { createCodeEditor } from './code-editor';
 import { editorElements, elements, introElements, minigameElements } from './elements';
 import { createIntro } from './intro';
@@ -20,6 +20,7 @@ import { createMinigameModal } from './minigames/minigame-modal';
 import type { MinigameTarget } from './minigames/types';
 import { applyStep, markSiteSeen, pickStartingMobileTab, pushMessage, store, updateGame } from './store';
 import { drainTypingIncome } from './typing-income';
+import { createScreenWakeLock, findWakeLockRequester } from './wake-lock';
 import { findPickerColors } from './render-site-colors';
 import { installSiteColorsPicker } from './site-colors-picker';
 
@@ -126,6 +127,17 @@ function saveWhenHidden(): void {
   if (document.visibilityState === 'hidden') writeSave();
 }
 
+function isPageVisible(): boolean {
+  return document.visibilityState === 'visible';
+}
+
+const wakeLock = createScreenWakeLock({ requester: findWakeLockRequester(), isPageVisible, onRefused: turnScreenAwakeBackOff });
+
+/** Hidden, the browser lets the screen's wake lock go: back in view, it's asked for again. */
+function renewWakeLockWhenVisible(): void {
+  if (isPageVisible()) wakeLock.renew();
+}
+
 function start(hotData: unknown): void {
   adoptTestBuildDataHere();
   store.legacy = readLegacy();
@@ -168,9 +180,11 @@ function start(hotData: unknown): void {
     setPlaytestEnabled(true);
     openPlaytestPanel();
   });
-  document.addEventListener('click', createClickHandler(createActionHandlers({ minigame, renderer, intro }), renderer));
+  document.addEventListener('click', createClickHandler(createActionHandlers({ minigame, renderer, intro, wakeLock }), renderer));
   document.addEventListener('keydown', createKeydownHandler(minigame));
   document.addEventListener('visibilitychange', saveWhenHidden);
+  document.addEventListener('visibilitychange', renewWakeLockWhenVisible);
+  wakeLock.setWanted(store.screenAwake === 'on');
   window.addEventListener('pagehide', writeSave);
   window.setInterval(tick, TICK_INTERVAL_MS);
   window.setInterval(writeSave, AUTOSAVE_INTERVAL_MS);

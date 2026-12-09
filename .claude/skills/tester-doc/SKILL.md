@@ -68,6 +68,17 @@ For each new item, one line: what the tester saw (screenshot included), the caus
 - **question**: answer it, and if the game should have answered it itself, make it say so (a tip, a status line);
 - **design feedback**: give a recommendation and ask before changing the design.
 
+Before writing any fix, check that this session can push, from the repository root:
+
+```bash
+git push --dry-run origin HEAD:refs/heads/push-access-check
+```
+
+It creates nothing. If the proxy refuses it (403, "not in this session's authorized repository set"), the
+repository can be read but isn't attached to this session. A scheduled run gets only the repositories selected on the
+scheduled task itself, not the environment's list. Don't write fixes that can't be pushed: they're lost with the
+session. Triage only, give each bug's cause and fix in the report, and say first that the repository needs attaching.
+
 Keep the user's language for the doc's title and items when quoting them.
 
 Then add the new items to `docs/tester-doc-triage.md`, with their status and PR, in the same PR as the fixes (or a

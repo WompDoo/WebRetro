@@ -43,6 +43,7 @@ import {
   formatCompactNumber,
   formatMoney,
   formatPercent,
+  formatPerThousandVisitors,
   getAvailableSkillIds,
   getFeatureDisplayName,
   getRevealedBoostIds,
@@ -66,6 +67,10 @@ import {
   calculateRefactorNetVisitors,
   calculateSunsetNetVisitors,
   calculateSunsetTradeIn,
+  countBuiltLevels,
+  listBuyAllCandidates,
+  listLeftToYou,
+  isNextSunsetFree,
   isFeatureTooHeavy,
   REFACTOR_WEIGHT_FACTOR,
   isRefactorOffered,
@@ -83,6 +88,7 @@ import {
 } from '../engine';
 import type {
   BuffId,
+  BuyAllKind,
   BuffTarget,
   ConsentBanner,
   ConsentBannerDefinition,
@@ -277,15 +283,25 @@ function describeRefactor(state: GameState, featureId: FeatureId): string {
   return `Refactor it (${left}): every level stays and weighs half (${formatKb(weightKb)} → ${formatKb(weightKb * REFACTOR_WEIGHT_FACTOR)}), but the new bugs drive off ${churn} of its users. ${net} overall. Each refactor costs twice the last.`;
 }
 
+const FREE_SUNSET_PAYOUT = 'pays nothing back: one of the levels it gained by itself goes first, and those never cost you';
+
+function describeSunsetPayout(state: GameState, featureId: FeatureId): string {
+  return isNextSunsetFree(state, featureId) ? FREE_SUNSET_PAYOUT : `pays ${formatMoney(calculateSunsetTradeIn(state, featureId))} back`;
+}
+
 function describeSunset(state: GameState, featureId: FeatureId): string {
   const weightKb = formatKb(calculateFeatureWeightPerLevelKb(state, featureId));
   const net = formatSignedVisitors(calculateSunsetNetVisitors(state, featureId));
-  return `Sunset a level: it leaves the page with its visitors (−${weightKb}) and pays ${formatMoney(calculateSunsetTradeIn(state, featureId))} back. ${net} overall.`;
+  return `Sunset a level: it leaves the page with its visitors (−${weightKb}) and ${describeSunsetPayout(state, featureId)}. ${net} overall.`;
+}
+
+/** "Sunset +$1.2K", or plain "Sunset" while the levels it gained by itself go first. */
+function labelSunsetButton(state: GameState, featureId: FeatureId): string {
+  return isNextSunsetFree(state, featureId) ? 'Sunset' : `Sunset +${formatMoney(calculateSunsetTradeIn(state, featureId))}`;
 }
 
 function renderSunsetButton(state: GameState, featureId: FeatureId): string {
-  const tradeIn = formatMoney(calculateSunsetTradeIn(state, featureId));
-  return `<button type="button" class="ghost-button sunset-button" data-action="sunset-level" data-id="${featureId}">Sunset +${tradeIn}</button>`;
+  return `<button type="button" class="ghost-button sunset-button" data-action="sunset-level" data-id="${featureId}">${labelSunsetButton(state, featureId)}</button>`;
 }
 
 const HEAVY_FEATURE_KEY = 'Too heavy? Ways to make it lighter:';
@@ -376,6 +392,17 @@ function renderSlimmedRecord(state: GameState, featureId: FeatureId): string {
   return record === '' ? '' : `<p class="shop-effect refactored-note">${record}${renderRecordTip(state, featureId)}</p>`;
 }
 
+/**
+ * Levels it gained by itself (users upload, volunteers moderate, typing publishes) are why its level runs ahead of
+ * what you paid: said on the card, with what that does to its price.
+ */
+function renderFreeLevelsNote(state: GameState, featureId: FeatureId): string {
+  const free = state.freeLevels[featureId];
+  if (free === 0) return '';
+  const built = countBuiltLevels(state, featureId);
+  return `<p class="shop-effect free-levels-note">${formatCompactNumber(free)} of its levels came by themselves: its price counts only the ${formatCompactNumber(built)} you built.</p>`;
+}
+
 function renderWeightToolsIfShown(state: GameState, featureId: FeatureId): string {
   return areWeightToolsShown(state, featureId) ? renderWeightTools(state, featureId) : '';
 }
@@ -395,6 +422,7 @@ function renderFeatureRow(state: GameState, featureId: FeatureId, view: ShopView
       <h3 class="shop-name">${escapeHtml(getFeatureDisplayName(featureId, state.eraId))} ${levelChip}${renderSpecializationBadge(featureId)}</h3>
       <p class="shop-desc">${escapeHtml(FEATURES_BY_ID[featureId].description)}</p>
       ${effect}
+      ${renderFreeLevelsNote(state, featureId)}
       ${renderSlimmedRecord(state, featureId)}
       ${toggle}
     </div>
@@ -423,8 +451,6 @@ function renderBuildTab(state: GameState, view: ShopView): string {
 
 // ---------- Effects ----------
 
-/** Money per visitor is cents and fractions of them: three decimals, like the ad slot's line. */
-const PER_VISITOR_DECIMALS = 3;
 
 const EFFECT_DESCRIPTIONS: { readonly [K in UpgradeEffect['kind']]: (effect: Extract<UpgradeEffect, { kind: K }>, eraId: EraId) => string } = {
   'keystroke-value-multiplier': (effect) => `Typing earns ${formatFactor(effect.factor)} this era`,
@@ -453,7 +479,7 @@ const EFFECT_DESCRIPTIONS: { readonly [K in UpgradeEffect['kind']]: (effect: Ext
   'automatic-certificate-renewal': () => 'The certificate never expires',
   'privacy-fine-multiplier': (effect) => `Privacy fines ${formatFactor(effect.factor)}`,
   'ai-answer-share-multiplier': (effect) => `Visitors kept away by AI answers ${formatFactor(effect.factor)}`,
-  'direct-revenue-per-visitor': (effect, eraId) => `+$${(effect.amount / ERAS_BY_ID[eraId].revenuePace).toFixed(PER_VISITOR_DECIMALS)} per visitor, ads or not`,
+  'direct-revenue-per-visitor': (effect, eraId) => `+${formatPerThousandVisitors(effect.amount / ERAS_BY_ID[eraId].revenuePace)}, ads or not`,
   'auto-level': (effect, eraId) => `Every ${formatSeconds(effect.everyMs)}, ${describeLevelTarget(effect.featureId, eraId)} gains a level, offline too`,
   'keystrokes-level': (effect, eraId) => `Every ${effect.keystrokes} keystrokes you type: +1 ${getFeatureDisplayName(effect.featureId, eraId)} level`,
   'traffic-growth': (effect, eraId) => `${getFeatureDisplayName(effect.featureId, eraId)} traffic +${formatPercent(effect.perMinute)} a minute all era, up to ${formatFactor(effect.cap)}`,
@@ -466,8 +492,8 @@ const EFFECT_DESCRIPTIONS: { readonly [K in UpgradeEffect['kind']]: (effect: Ext
   'spike-on-fire': () => 'Catching fire starts a traffic spike',
   'levels-per-clean': (effect, eraId) => `Cleaning up ${describeCleanup(effect.infection)}: +${effect.levels} ${getFeatureDisplayName(effect.featureId, eraId)} levels each time`,
   support: (effect, eraId) =>
-    `+$${((effect.adSlots * ERAS_BY_ID[eraId].adValuePerVisitor) / ERAS_BY_ID[eraId].revenuePace).toFixed(PER_VISITOR_DECIMALS)} per visitor from supporters (what ${effect.adSlots} banners would pay), ${formatPercent(effect.lostSharePerAd)} less for every ad`,
-  donations: (effect, eraId) => `+$${(effect.amount / ERAS_BY_ID[eraId].revenuePace).toFixed(PER_VISITOR_DECIMALS)} per visitor in donations, ${formatPercent(effect.lostSharePerAd)} less for every ad`,
+    `+${formatPerThousandVisitors((effect.adSlots * ERAS_BY_ID[eraId].adValuePerVisitor) / ERAS_BY_ID[eraId].revenuePace)} from supporters (what ${effect.adSlots} banners would pay), ${formatPercent(effect.lostSharePerAd)} less for every ad`,
+  donations: (effect, eraId) => `+${formatPerThousandVisitors(effect.amount / ERAS_BY_ID[eraId].revenuePace)} in donations, ${formatPercent(effect.lostSharePerAd)} less for every ad`,
   subscribers: (effect) => `${formatPercent(effect.share)} of visitors subscribe: steady pay, ads or not, that follows your traffic slowly`,
   'subscriber-churn-multiplier': (effect) => `Subscribers leave ${formatFactor(effect.factor)} as fast`,
   'scheduled-buff': (effect) => `Every ${formatSeconds(effect.everyMs)}: ${describeBuff(effect.buffId)}`,
@@ -532,6 +558,46 @@ export function describeUpgradeEffects(effects: readonly UpgradeEffect[], eraId:
 }
 
 /** Cheapest first: what you can afford soonest is at the top. */
+// ---------- Buy all you can afford ----------
+
+const BUY_ALL_LABELS: Readonly<Record<BuyAllKind, string>> = {
+  skill: 'Learn all you can afford',
+  boost: 'Buy all you can afford',
+};
+
+/** Why the button leaves these alone. */
+const LEFT_TO_YOU_REASONS: Readonly<Record<BuyAllKind, string>> = {
+  skill: 'a framework is a choice for the whole run',
+  boost: 'a hire costs you the Do it yourself achievement',
+};
+
+/** With only one thing listed, its own card's button does the same. */
+const BUY_ALL_FROM = 2;
+
+function joinWithAnd(names: readonly string[]): string {
+  return names.length < BUY_ALL_FROM ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+function describeLeftToYou(state: GameState, kind: BuyAllKind): string {
+  const names = listLeftToYou(state, kind).map((upgradeId) => UPGRADES_BY_ID[upgradeId].name);
+  return names.length === 0 ? '' : `<p class="buy-all-note">Skips ${escapeHtml(joinWithAnd(names))}: ${LEFT_TO_YOU_REASONS[kind]}.</p>`;
+}
+
+/** Enabled, like every buy button, once you can pay for the cheapest of them (renderer.ts). */
+function renderBuyAllButton(state: GameState, kind: BuyAllKind, candidates: readonly UpgradeId[]): string {
+  const cheapest = Math.min(...candidates.map((upgradeId) => calculateUpgradeCost(state, upgradeId)));
+  return `<div class="buy-all">
+    <button type="button" class="ghost-button buy-all-button" data-action="buy-all" data-id="${kind}" data-cost="${cheapest}" data-buy-all>${BUY_ALL_LABELS[kind]}</button>
+    ${describeLeftToYou(state, kind)}
+  </div>`;
+}
+
+/** Cheapest first, as far as the money goes: one press instead of a dozen. */
+function renderBuyAll(state: GameState, kind: BuyAllKind): string {
+  const candidates = listBuyAllCandidates(state, kind);
+  return candidates.length < BUY_ALL_FROM ? '' : renderBuyAllButton(state, kind, candidates);
+}
+
 function sortByCost(state: GameState, upgradeIds: readonly UpgradeId[]): readonly UpgradeId[] {
   return [...upgradeIds].sort((first, second) => calculateUpgradeCost(state, first) - calculateUpgradeCost(state, second));
 }
@@ -668,7 +734,7 @@ function renderLearnTab(state: GameState): string {
   const rows = available.length === 0
     ? '<p class="shop-empty">You know everything this era has to teach. Time to relaunch.</p>'
     : available.map((skillId) => renderSkillRow(state, skillId)).join('');
-  return `<h3 class="shop-group-title">Curriculum</h3>${rows}${renderVisitedList(state, learnedSkills(state), 'learned')}`;
+  return `<h3 class="shop-group-title">Curriculum</h3>${renderBuyAll(state, 'skill')}${rows}${renderVisitedList(state, learnedSkills(state), 'learned')}`;
 }
 
 // ---------- Upgrades (boosts) ----------
@@ -714,7 +780,7 @@ function renderUpgradesTab(state: GameState): string {
   const rows = revealed.length === 0
     ? '<p class="shop-empty">No upgrades yet. Keep earning and new ones will show up here.</p>'
     : revealed.map((upgradeId) => renderBoostRow(state, upgradeId)).join('');
-  return `<h3 class="shop-group-title">Available</h3>${rows}${renderVisitedList(state, boughtBoosts(state), 'bought')}`;
+  return `<h3 class="shop-group-title">Available</h3>${renderBuyAll(state, 'boost')}${rows}${renderVisitedList(state, boughtBoosts(state), 'bought')}`;
 }
 
 // ---------- Ads & security ----------
@@ -833,9 +899,9 @@ function renderAdControls(state: GameState): string {
     ? '<button type="button" class="buy-button" disabled>Full</button>'
     : buyButton('place-ad', 'ad', calculateNextAdCost(state), describeAdPrice(calculateNextAdCost(state)));
   const removeButton = `<button type="button" class="ghost-button" data-action="remove-ad" ${state.adCount === 0 ? 'disabled' : ''}>Remove one</button>`;
-  return `<p class="shop-effect">Each ad: +$${calculateAdValuePerAd(state).toFixed(PER_VISITOR_DECIMALS)} per visitor, −${formatPercent(calculateAdAnnoyancePerAd(state))} visitors</p>
+  return `<p class="shop-effect">Each ad: +${formatPerThousandVisitors(calculateAdValuePerAd(state))}, −${formatPercent(calculateAdAnnoyancePerAd(state))} visitors</p>
       ${renderNextAdVerdict(state)}
-      <p class="shop-effect is-muted">Now: $${calculateRevenuePerVisitor(state).toFixed(PER_VISITOR_DECIMALS)} per visitor · ads cost you ${formatPercent(NEUTRAL_FACTOR - calculateAdTrafficFactor(state))} of visitors</p>
+      <p class="shop-effect is-muted">Now: ${formatPerThousandVisitors(calculateRevenuePerVisitor(state))} · ads cost you ${formatPercent(NEUTRAL_FACTOR - calculateAdTrafficFactor(state))} of visitors</p>
       <div class="ad-controls">${removeButton}${placeButton}</div>`;
 }
 
