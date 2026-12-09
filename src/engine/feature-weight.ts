@@ -139,9 +139,12 @@ function countSunset(state: GameState, featureId: FeatureId): GameState {
   return { ...state, sunsetCounts: { ...state.sunsetCounts, [featureId]: state.sunsetCounts[featureId] + 1 } };
 }
 
-/** Half of what the level would cost to build again; nothing for one it gained by itself, which never cost you. */
+/** What sunsetting a level it gained by itself pays: it never cost you anything. */
+const NOTHING_BACK = 0;
+
+/** Half of what the level would cost to build again; nothing for one it gained by itself. */
 export function calculateSunsetTradeIn(state: GameState, featureId: FeatureId): number {
-  return isNextSunsetFree(state, featureId) ? 0 : calculateNextFeatureCost(withoutBuiltLevel(state, featureId), featureId) * SUNSET_TRADE_IN_SHARE;
+  return isNextSunsetFree(state, featureId) ? NOTHING_BACK : calculateNextFeatureCost(withoutBuiltLevel(state, featureId), featureId) * SUNSET_TRADE_IN_SHARE;
 }
 
 export function canSunsetLevel(state: GameState, featureId: FeatureId): boolean {

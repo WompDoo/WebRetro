@@ -574,8 +574,11 @@ const LEFT_TO_YOU_REASONS: Readonly<Record<BuyAllKind, string>> = {
 /** With only one thing listed, its own card's button does the same. */
 const BUY_ALL_FROM = 2;
 
+/** Two names or more get an "and" before the last. */
+const NAMES_FOR_AND = 2;
+
 function joinWithAnd(names: readonly string[]): string {
-  return names.length < BUY_ALL_FROM ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return names.length < NAMES_FOR_AND ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 function describeLeftToYou(state: GameState, kind: BuyAllKind): string {
