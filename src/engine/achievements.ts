@@ -155,7 +155,8 @@ function describeFirst<T>(items: readonly T[], describe: (item: T) => string): s
 }
 
 /** The first hire of the run, by name. */
-const findHiredHelp: FindMiss = (state) => describeFirst(state.purchasedUpgradeIds.filter(isHire), (upgradeId) => `you hired help (${UPGRADES_BY_ID[upgradeId].name})`);
+/** Who you hired to type for you this run, if anyone: it rules out Do it yourself (and Buy all stops sparing hires). */
+export const findHiredHelp: FindMiss = (state) => describeFirst(state.purchasedUpgradeIds.filter(isHire), (upgradeId) => `you hired help (${UPGRADES_BY_ID[upgradeId].name})`);
 
 function isSecurityOwned(defenseId: DefenseId): boolean {
   return DEFENSES_BY_ID[defenseId].isSecurity;

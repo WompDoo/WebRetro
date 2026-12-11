@@ -12,6 +12,8 @@ attached. They were fixed in WompDoo/WebRetro#109 instead, and the skill now che
 The daily check now wakes one standing session that has the repository attached, and finds the Docs connector by
 keyword. The five items were marked in the doc once #109 was live (v88).
 
+2026-12-11: one new item, a reply under the Buy all screenshot: Buy all skipped a hire to save an achievement already lost.
+
 | Read | Item (the tester's words) | Screenshot | Status |
 |---|---|---|---|
 | 2026-12-02 | Sunsetting + refactoring: What is the logic for the amount of refactors I can do? | The guestbook ("Wall") card: "+0.001953125 KB", "Refactored 9×" | Fixed in WompDoo/WebRetro#101: three refactors at most, the card says "Refactored 1 of 3", and the i says how many are left and that each costs twice the last |
@@ -24,3 +26,4 @@ keyword. The five items were marked in the doc once #109 was live (v88).
 | 2026-12-09 | All numbers should have at most two decimals after comma, including prices | The Photo albums card at Lv 619: "$9.330462839736682e+28Q", "+20 KB" | Fixed in WompDoo/WebRetro#109: past 999Q numbers read 9.33e28, percents show two decimals at most, per-visitor money is told per 1,000 visitors; a test checks every shop tab of every era |
 | 2026-12-09 | Specialization reviews & local has criteria map mashups but in build it is called “check-in map”. Should be the same | none | Fixed in WompDoo/WebRetro#109: the specializations use the current era's feature names, like the Build tab |
 | 2026-12-09 | Photoalbum somehow became level 1118? i have never bought it that many times | (the same card) | Fixed in WompDoo/WebRetro#109: Users upload adds a level every half minute, offline too, and those levels counted in the price (and paid out when sunset). They're free levels now: the price counts only built levels, a sunset takes free ones first for nothing, and the card says how many came by themselves |
+| 2026-12-11 | It shouldnt leave the junior dev unbought if i actually already cant get the achievement since i hired my lil bro last era | The Upgrades tab in 2005: "Buy all you can afford", "Skips Hire a junior developer: a hire costs you the Do it yourself achievement." | PR open: Buy all spares a hire only while Do it yourself is still open; once a hire earlier in the run has ruled it out, the button buys hires too and the note goes |
